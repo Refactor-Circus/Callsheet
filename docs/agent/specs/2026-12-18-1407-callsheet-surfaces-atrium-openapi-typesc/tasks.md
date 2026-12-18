@@ -23,14 +23,16 @@ Note: the controllers gained PHPDoc summaries (Scramble's operation summary), an
 
 ## Group 3: Atrium module
 depends on: 2
-files: atrium/**, dist/atrium/**, composer.json (extra.atrium), tests/Feature/AtriumModuleTest.php
+files: atrium/**, dist/atrium/**, composer.json (extra.atrium), tests/Feature/AtriumModuleTest.php, .github/workflows/tests.yml (ui job)
 criteria: 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25
 
-- [ ] 3.1 Write Vitest suites (manifest/registrations, Nuxt UI guard, each screen, widgets, search, accessibility) and AtriumModuleTest
-- [ ] 3.2 Module scaffolding (package.json, lock, vite, tsconfig, env.d.ts, integration.json, atrium.ts, routes.ts, locales)
-- [ ] 3.3 Pages, components, widgets and search source
-- [ ] 3.4 pnpm typecheck, pnpm test, pnpm build; commit dist/atrium
-- [ ] 3.5 Run composer test:unit; all green
+Note: the CI `ui` job moved here from group 4, because AtriumModuleTest (criterion 25) asserts it; as the `client` job moved to group 2.
+
+- [x] 3.1 Write Vitest suites (manifest/registrations, Nuxt UI guard, each screen, widgets, search, accessibility) and AtriumModuleTest
+- [x] 3.2 Module scaffolding (package.json, lock, vite, tsconfig, env.d.ts, integration.json, atrium.ts, routes.ts, locales)
+- [x] 3.3 Pages, components, widgets and search source
+- [x] 3.4 pnpm typecheck, pnpm test, pnpm build; commit dist/atrium
+- [x] 3.5 Run composer test:unit; all green
 
 ## Group 4: CI and docs
 depends on: 2, 3
