@@ -4,3 +4,6 @@ Every time work has to break a standard, add a row. `/ring-master-discover-stand
 
 | Date | Spec | Standard | Deviation | Why |
 | --- | --- | --- | --- | --- |
+| 2026-12-18 | 2026-12-18-1308-callsheet-v1-address-book | actions-events | Read actions (list, show, lookup, export) fire a starting/finished pair implementing Keystone `ReadActionEvent` | The spec lists them and Guardian/Dromedary already do it; Keen skips `ReadActionEvent`. The standard should say reads may fire marked pairs. |
+| 2026-12-18 | 2026-12-18-1308-callsheet-v1-address-book | mcp / resources | Keyed maps in resources are plain arrays, so an empty map serialises as `[]` not `{}` | `Keystone\Testing\McpTools` schema check reports `(object)` values as "expected object, got stdClass". Keystone should accept `stdClass` for object types. |
+
