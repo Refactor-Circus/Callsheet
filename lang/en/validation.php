@@ -9,6 +9,8 @@ return [
     'invalid' => 'The :field is not valid for :country.',
     'postal_code' => 'The :field does not match the format for :country.',
     'country' => 'The country must be an ISO 3166-1 alpha-2 code the address book allows.',
+    'duplicate_point' => 'This contact already has that :kind.',
+    'handle_invalid' => 'Give the handle, with or without its @.',
     'duplicate_address' => 'This contact already has that address.',
     'address_not_in_book' => 'That address is not in your address book.',
     'default_purpose' => 'That address is not marked for :purpose.',
