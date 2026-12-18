@@ -1,4 +1,12 @@
 id: 2026-12-18-1308-callsheet-v1-address-book
 title: 'Callsheet v1 address book'
-status: shaping
+status: approved
 created: '2026-12-18 13:08'
+source: 'the host app's docs/agent/product/parity/new-packages/addressbook (draft revision 2, approved)'
+approval: 'Product owner delegated decisions to the build (shape.md B-1 to B-10); pending owner review'
+ticket: null
+release: v1.0.0
+standards:
+  refactor-circus/standards:
+    version: dev-main
+    reference: d295e8d37ff0
