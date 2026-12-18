@@ -34,9 +34,9 @@ depends on: 1
 files: src/Domains/ContactPoint/{Actions,Data,Events,Resources,Services}/*, tests/Feature/ContactPointActionsTest.php, tests/Unit/ContactPointNormalisationTest.php, tests/Unit/MaskingTest.php
 criteria: 20, 22, 38
 
-- [ ] 4.1 Write tests: phone parse regions and refusal, email local-part preservation and IDNA, url, handle, duplicate add unions purposes, one primary per purpose, verification recorded and cleared on change, masking
-- [ ] 4.2 Implement normalisation, masking and the actions
-- [ ] 4.3 Run composer test:unit; all green
+- [x] 4.1 Write tests: phone parse regions and refusal, email local-part preservation and IDNA, url, handle, duplicate add unions purposes, one primary per purpose, verification recorded and cleared on change, masking
+- [x] 4.2 Implement normalisation, masking and the actions
+- [x] 4.3 Run composer test:unit; all green
 
 ## Group 5: Interchange and Privacy
 depends on: 2, 3, 4
