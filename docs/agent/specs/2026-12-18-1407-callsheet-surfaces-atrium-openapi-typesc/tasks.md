@@ -5,9 +5,9 @@ depends on: none
 files: src/Domains/Book/Data/StatsData.php, src/Domains/Book/Actions/ShowStatsAction.php, src/Domains/Book/Resources/StatsResource.php, tests/Feature/BookActionsTest.php, tests/Feature/Http/BookApiTest.php
 criteria: 1, 2
 
-- [ ] 1.1 Write tests: action answers the four new fields over visible contacts only; HTTP answers them
-- [ ] 1.2 Extend StatsData, ShowStatsAction, StatsResource (toArray and schema)
-- [ ] 1.3 Run composer test:unit; all green
+- [x] 1.1 Write tests: action answers the four new fields over visible contacts only; HTTP answers them
+- [x] 1.2 Extend StatsData, ShowStatsAction, StatsResource (toArray and schema)
+- [x] 1.3 Run composer test:unit; all green
 
 ## Group 2: OpenAPI document and TypeScript client
 depends on: 1
