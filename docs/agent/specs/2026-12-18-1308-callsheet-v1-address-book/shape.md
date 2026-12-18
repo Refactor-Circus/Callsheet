@@ -21,6 +21,27 @@ As the draft's "Scope" below, built as the standalone package `refactor-circus/c
 | B-9 | Suite consumption | Keystone and Keen are required exactly as Polycart requires them (`^3.0.1` / `^3.0`, VCS repositories in `composer.json`, `bin/composer-local.php` for local path repositories). |
 | B-10 | Build scope | The Atrium module (draft AC 50), the committed `openapi.json` with the TypeScript client (draft AC 35) and the CI `client`/`ui` jobs (part of draft AC 54) are split into a follow-up spec in this package. The JSON API, MCP server, PHP API, Keen, abilities and Cortex config ship here. Reason: they are separate build pipelines (Node, pnpm, the Atrium SDK) that sit on top of a stable API; shipping them in the same job would hold the API back. |
 
+### Deviations from the draft found during implementation (pending owner review)
+
+| # | Draft said | Built | Why |
+|---|---|---|---|
+| D-B1 | Address, contact-point and default events audit the contact as subject (`auditSubject()`) | Keen's subject is the record itself; `contact_id` rides in the context | Keen derives created/deleted diffs from the subject; with the contact as subject a new address would log the contact's fields as created |
+| D-B2 | Reads have no events (standard) | Read actions fire `...ing/...ed` pairs implementing `ReadActionEvent` | AC 11 lists them, and Guardian/Dromedary do the same; Keen ignores them |
+| D-B3 | One primary per (contact, purpose) | One primary per (contact, kind, purpose) | A primary phone and a primary email for `work` must coexist |
+| D-B4 | `CountryData::subdivisions(string, ?string $parent, ...)` | `subdivisions(string, array $parents = [], ...)` | The library addresses nested subdivisions by the full parent path |
+| D-B5 | Lookups answer `forbidden` for records the user cannot use | `not_found` for records in books the user cannot see; `forbidden` only when visible but refused | Same rule as AC 34 (another book is 404), so ids do not leak |
+| D-B6 | Mask URLs and handles | Only emails and phones are masked | URLs and handles are public identifiers |
+| D-B7 | `show-address` takes `ids` | Separate `lookup-contacts` and `lookup-addresses` tools, twins of the lookup routes | Keeps one action per tool and lets parity hold |
+| D-B8 | Parity exceptions: `RecordContactPointVerificationAction`, `EraseOwnerDataAction`, vCard import | Also `ImportContactAction` (PHP/Impex), `PruneContactsAction` (Artisan) and `FormatAddressAction` (facade) | They have no route by design |
+| D-B9 | Inline verification result in `meta.verification` | The stored result is in the address resource's `verification` | Same data, one place |
+| D-B10 | `callsheet.vcard.enabled=false` | vCard routes answer 404 | As the config banner says |
+| D-B11 | Redact list | Adds `job_title` and `verification_suggestion` (a suggested address) | Both are personal data |
+| D-B12 | Verifier timeout enforced by Callsheet | Drivers enforce `timeout_seconds` (documented) | PHP cannot interrupt a blocking call portably |
+| D-B13 | Snapshot shape | `AddressSnapshotData::toArray()` carries `v: 1`; merge `idMap` is flat (contacts, addresses, points) | Versioned for consumers freezing it |
+| D-B14 | Object maps (`labels`, `errors`, stats, `erased`) | Serialised as JSON objects when filled, `[]` when empty | Keystone's MCP schema check rejects `stdClass`; see standards feedback |
+
+Standards retrospective: two feedback rows added to `docs/agent/standards-feedback.md` (read-action events; object maps in MCP output). No standards changed.
+
 ## Draft shaping notes (revision 2)
 
 ### Revision 2 (2026-12-18)
