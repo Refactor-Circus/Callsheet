@@ -2,6 +2,11 @@
 
 ## [Unreleased](https://github.com/refactor-circus/callsheet/compare/v1.0.0...1.x)
 
+- Stats: `contacts_by_scope`, `recent_contacts`, `addresses_needing_attention` and `attention_addresses` (API, MCP).
+- `openapi.json`: the OpenAPI 3.1 document of the JSON API, exported from the workbench.
+- `@refactor-circus/callsheet-client`: a typed openapi-fetch client generated from it (`client/`).
+- Atrium module: contacts, addresses, import and export screens, three dashboard widgets and a contact search source, built into `dist/atrium` and declared in `extra.atrium`.
+
 ## [v1.0.0](https://github.com/refactor-circus/callsheet/releases/tag/v1.0.0) - 2026-12-18
 
 Initial release.

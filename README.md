@@ -167,7 +167,7 @@ All routes sit under `callsheet.routes.prefix` (`/callsheet`) with names `callsh
 | GET | `/self`, `/self/export` | Your card, your data |
 | POST | `/privacy/erase-matching` | Erasure by identifier |
 | GET | `/countries`, `/countries/{code}` | Countries, a country's format |
-| GET | `/stats` | Counts (`callsheet.stats.view`) |
+| GET | `/stats` | Counts, contacts by scope, recent contacts, addresses needing attention (`callsheet.stats.view`) |
 | GET | `/history` | The audit log (Keen) |
 
 ### Authorization
@@ -192,6 +192,66 @@ With `callsheet.authorization.enabled` on (the default) a guest gets 401, a reco
 ## Cortex
 
 With `refactor-circus/cortex` installed, the `cortex` config section lets Cortex pull the server as `callsheet`, with tools named `callsheet__{tool}`.
+
+## OpenAPI and TypeScript client
+
+`openapi.json`, committed at the package root, is the OpenAPI 3.1 document of the JSON API (version 1.0.0, one operation per `callsheet.*` API route, `operationId` = route name; Keen's `callsheet.history.index` and the MCP server are not in it). Its paths are relative to your `routes.prefix` (the document's server is `/callsheet`).
+
+`client/` is `@refactor-circus/callsheet-client`, a typed [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) client generated from it:
+
+```ts
+import { createCallsheetClient } from '@refactor-circus/callsheet-client';
+
+const callsheet = createCallsheetClient({ baseUrl: 'https://app.test/callsheet', credentials: 'include' });
+
+const { data } = await callsheet.GET('/contacts', { params: { query: { q: 'grace', per_page: 10 } } });
+await callsheet.PUT('/defaults/{purpose}', { params: { path: { purpose: 'shipping' } }, body: { address_id: '01j…' } });
+```
+
+It exports `createCallsheetClient`, `CallsheetClient`, `CallsheetClientOptions`, `CallsheetSchemas` and the generated `paths` and `components` types. Contributors regenerate the document and the client with `composer client:generate` (Node required); `client/openapi.sha256` stamps the document the client was generated from, and `composer test` fails, without Node, when either is stale.
+
+## Atrium module
+
+Callsheet ships its Atrium front end as a JavaScript module, built into `dist/atrium/` (committed, so hosts never run Node) and declared in `composer.json`:
+
+```json
+"extra": {
+    "atrium": {
+        "key": "callsheet",
+        "scripts": ["dist/atrium/atrium.js"],
+        "styles": ["dist/atrium/atrium.css"],
+        "integration": "dist/atrium/integration.json"
+    }
+}
+```
+
+With Atrium v2 installed (2.1 or later: the module is built against the Atrium SDK's shared module API `2.0`), `php artisan atrium:discover` finds it and Atrium injects the script and stylesheet while the `callsheet` integration is active. Callsheet has no Composer dependency on Atrium. Its pages call the JSON API, so `callsheet.routes.enabled` must stay on.
+
+The manifest, `atrium/src/integration.json` (validated against Atrium's schema and copied to `dist/atrium/integration.json` by the build), declares the `callsheet.atrium` feature, two nav items in a *Contacts* group, and:
+
+| Screen | Path | Shows |
+|---|---|---|
+| `callsheet.contacts` | `/callsheet/contacts` | The contacts you may view, searched and filtered by kind |
+| `callsheet.contact-new` | `/callsheet/contacts/new` | A new contact, with likely duplicates listed |
+| `callsheet.contact` | `/callsheet/contacts/:contact` | A contact: details, addresses and defaults, contact points (masked as the API masks them), duplicates and merge |
+| `callsheet.address-new` | `/callsheet/contacts/:contact/addresses/new` | The country-driven address form |
+| `callsheet.address` | `/callsheet/addresses/:address` | An address: postal label, verification, suggestion, edit |
+| `callsheet.addresses` | `/callsheet/addresses` | Addresses by purpose, with the read-only addresses on file |
+| `callsheet.interchange` | `/callsheet/interchange` | vCard / jCard export and vCard import |
+
+The address form renders only the fields the chosen country uses (from `/countries/{code}`), labelled and required as the country's format says. The purposes offered come from `callsheet.purposes.addresses` and `callsheet.purposes.contact_points`, read through the screens' options.
+
+Its widgets, `callsheet.contacts-by-scope`, `callsheet.recent-changes` and `callsheet.addresses-needing-attention`, share one `/stats` request per dashboard load (so need `callsheet.stats.view`); the `callsheet` search source finds contacts in ⌘K. The screens target WCAG 2.2 AA: every control is labelled, required fields are marked, statuses are words as well as colours, and outcomes are announced in `status` and `alert` regions.
+
+Contributors edit the Vue sources in `atrium/` (not in the dist archive) and rebuild with pnpm:
+
+```bash
+cd atrium
+pnpm install
+pnpm typecheck && pnpm test && pnpm build
+```
+
+`dist/atrium/build.json` records a hash of the sources; `composer test` fails when `dist/atrium` is older than them, and CI rebuilds and diffs.
 
 ## Sources and history
 
