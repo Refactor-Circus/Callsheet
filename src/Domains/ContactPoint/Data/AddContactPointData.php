@@ -34,17 +34,17 @@ final readonly class AddContactPointData extends Data
     /**
      * @return array<string, array<int, mixed>>
      */
-    public static function rules(): array
+    public static function rules(string $prefix = ''): array
     {
         return [
-            'kind' => ['required', Rule::enum(ContactPointKind::class)],
-            'value' => ['required', 'string', 'max:320'],
-            'country' => ['sometimes', 'nullable', 'string', 'size:2', 'alpha'],
-            'extension' => ['sometimes', 'nullable', 'string', 'max:16', 'regex:/^[0-9]+$/'],
-            'service' => ['sometimes', 'nullable', 'string', 'max:32', 'required_if:kind,handle'],
-            ...Purposes::rules('contact_points'),
-            'label' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'primary' => ['sometimes', 'boolean'],
+            $prefix.'kind' => ['required', Rule::enum(ContactPointKind::class)],
+            $prefix.'value' => ['required', 'string', 'max:320'],
+            $prefix.'country' => ['sometimes', 'nullable', 'string', 'size:2', 'alpha'],
+            $prefix.'extension' => ['sometimes', 'nullable', 'string', 'max:16', 'regex:/^[0-9]+$/'],
+            $prefix.'service' => ['sometimes', 'nullable', 'string', 'max:32', 'required_if:'.$prefix.'kind,handle'],
+            ...Purposes::rules('contact_points', $prefix.'purposes'),
+            $prefix.'label' => ['sometimes', 'nullable', 'string', 'max:255'],
+            $prefix.'primary' => ['sometimes', 'boolean'],
         ];
     }
 }

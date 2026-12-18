@@ -12,6 +12,7 @@ return [
     'duplicate_point' => 'This contact already has that :kind.',
     'handle_invalid' => 'Give the handle, with or without its @.',
     'duplicate_address' => 'This contact already has that address.',
+    'contact_not_in_book' => 'That contact is not in your address book.',
     'address_not_in_book' => 'That address is not in your address book.',
     'default_purpose' => 'That address is not marked for :purpose.',
     'phone_invalid' => 'That is not a valid phone number.',

@@ -23,11 +23,23 @@ final readonly class AddressSnapshotData
     ) {}
 
     /**
+     * The snapshot a resolved address carries, for consumers that freeze
+     * it onto an order or shipment.
+     */
+    public static function fromResolved(ResolvedAddressData $resolved): self
+    {
+        return $resolved->snapshot;
+    }
+
+    /**
+     * The frozen shape, versioned (`v: 1`) so readers can tell old copies.
+     *
      * @return array<string, mixed>
      */
     public function toArray(): array
     {
         return [
+            'v' => 1,
             ...$this->fields->columns(),
             'contact_name' => $this->contactName,
             'phone' => $this->phone,

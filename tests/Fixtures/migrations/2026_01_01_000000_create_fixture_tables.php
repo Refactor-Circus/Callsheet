@@ -26,4 +26,11 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained();
         });
     }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('team_user');
+        Schema::dropIfExists('teams');
+        Schema::dropIfExists('organizations');
+    }
 };

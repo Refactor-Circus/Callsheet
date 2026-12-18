@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 use RefactorCircus\Callsheet\Domains\Address\Models\AddressModel;
+use RefactorCircus\Callsheet\Domains\Book\Data\DuplicateCandidateData;
 use RefactorCircus\Callsheet\Domains\Contact\Enums\ContactKind;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Models\ContactPointModel;
 use RefactorCircus\Callsheet\Support\Morphs;
@@ -72,6 +73,14 @@ class ContactModel extends Model
         'full_name', 'honorific_prefix', 'given_name', 'additional_name', 'family_name',
         'honorific_suffix', 'nickname', 'organization', 'organization_unit', 'job_title',
     ];
+
+    /**
+     * Possible duplicates found when the contact was created, for
+     * ContactResource; never stored.
+     *
+     * @var list<DuplicateCandidateData>|null
+     */
+    public ?array $possibleDuplicates = null;
 
     protected $guarded = [];
 

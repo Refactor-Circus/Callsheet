@@ -31,13 +31,13 @@ final readonly class CreateAddressData extends Data
     /**
      * @return array<string, array<int, mixed>>
      */
-    public static function rules(): array
+    public static function rules(string $prefix = ''): array
     {
         return [
-            ...AddressFieldsData::rules(),
-            ...Purposes::rules('addresses'),
-            'label' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'is_residential' => ['sometimes', 'nullable', 'boolean'],
+            ...AddressFieldsData::rules($prefix),
+            ...Purposes::rules('addresses', $prefix.'purposes'),
+            $prefix.'label' => ['sometimes', 'nullable', 'string', 'max:255'],
+            $prefix.'is_residential' => ['sometimes', 'nullable', 'boolean'],
         ];
     }
 
