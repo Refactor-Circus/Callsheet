@@ -6,6 +6,7 @@ namespace RefactorCircus\Callsheet\Tests;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Support\Facades\Http;
 use Laravel\Mcp\Server\McpServiceProvider;
 use Laravel\Passport\PassportServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
@@ -27,6 +28,14 @@ abstract class TestCase extends Orchestra
      * @var array{private: string, public: string}|null
      */
     private static ?array $passportKeys = null;
+
+    /**
+     * Config applied while the application boots, for wiring decided at
+     * boot (routes); set through `rebootWith()`, cleared after each test.
+     *
+     * @var array<string, mixed>
+     */
+    private static array $bootConfig = [];
 
     /**
      * Callsheet with laravel/mcp, laravel/passport and refactor-circus/keen,
@@ -81,11 +90,47 @@ abstract class TestCase extends Orchestra
         $app['config']->set('callsheet.owners', ['user' => User::class]);
         $app['config']->set('callsheet.scopes', ['team' => Team::class, 'organization' => Organization::class]);
         $app['config']->set('database.connections.testing.foreign_key_constraints', true);
+
+        foreach (self::$bootConfig as $key => $value) {
+            $app['config']->set($key, $value);
+        }
+    }
+
+    /**
+     * Boot a fresh application, database included, with this config set
+     * before the providers boot.
+     *
+     * @param  array<string, mixed>  $config
+     */
+    public function rebootWith(array $config): void
+    {
+        self::$bootConfig = $config;
+
+        $this->reloadApplication();
+        $this->prepareApplication();
+    }
+
+    protected function tearDown(): void
+    {
+        self::$bootConfig = [];
+
+        parent::tearDown();
     }
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->prepareApplication();
+    }
+
+    /**
+     * Tests make no real HTTP calls, and teams are the address book's
+     * shared scopes.
+     */
+    private function prepareApplication(): void
+    {
+        Http::preventStrayRequests();
 
         $this->app?->scoped(AddressBookScopes::class, TeamAddressBookScopes::class);
     }

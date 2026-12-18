@@ -52,6 +52,7 @@ class CallsheetServiceProvider extends PackageServiceProvider
         CallsheetAbilities::define($this->app->make(Abilities::class));
 
         $this->registerHistoryRule();
+        $this->registerHistoryRoute();
         $this->registerAuditHooks();
         $this->registerPolicies();
         $this->registerMcpServer();
@@ -77,18 +78,24 @@ class CallsheetServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * Field names whose values are personal data, kept out of Keen's log
-     * while `callsheet.audit.pii` is `redact` (the default). Keen redacts
-     * by field name across the log, so these hold for every package.
+     * Each model's fields whose values are personal data, kept out of Keen's
+     * log while `callsheet.audit.pii` is `redact` (the default). Keen 4
+     * scopes them to entries about that model (its snapshots, and the
+     * `changes` and `context` of entries whose subject it is), so another
+     * package's field of the same name stays readable.
      *
-     * @var list<string>
+     * @var array<class-string<Model>, list<string>>
      */
     public const array REDACTED_FIELDS = [
-        'full_name', 'honorific_prefix', 'given_name', 'additional_name', 'family_name', 'honorific_suffix', 'nickname',
-        'organization', 'organization_unit', 'job_title', 'note',
-        'address_line1', 'address_line2', 'address_line3', 'dependent_locality', 'postal_code', 'sorting_code', 'recipient',
-        'latitude', 'longitude', 'verification_suggestion',
-        'value', 'raw_value', 'comparison_key',
+        ContactModel::class => [
+            'full_name', 'honorific_prefix', 'given_name', 'additional_name', 'family_name', 'honorific_suffix', 'nickname',
+            'organization', 'organization_unit', 'job_title', 'note',
+        ],
+        AddressModel::class => [
+            'address_line1', 'address_line2', 'address_line3', 'dependent_locality', 'postal_code', 'sorting_code',
+            'organization', 'recipient', 'latitude', 'longitude', 'verification_suggestion',
+        ],
+        ContactPointModel::class => ['value', 'raw_value', 'comparison_key'],
     ];
 
     /**
@@ -109,9 +116,24 @@ class CallsheetServiceProvider extends PackageServiceProvider
                 ->label(ContactPointModel::class, fn (ContactPointModel $point): string => $point->label ?? $point->kind->value.' '.substr($point->id, -6))
                 ->label(DefaultAddressModel::class, fn (DefaultAddressModel $default): string => $default->purpose.' default');
 
-            if (config('callsheet.audit.pii', 'redact') === 'redact') {
-                $hooks->redact(...self::REDACTED_FIELDS);
+            if (config('callsheet.audit.pii', 'redact') !== 'redact') {
+                return;
             }
+
+            foreach (self::REDACTED_FIELDS as $model => $fields) {
+                $hooks->redactFor($model, ...$fields);
+            }
+        });
+    }
+
+    /**
+     * Callsheet's history, `GET {prefix}/history` (`callsheet.history.index`),
+     * in its own API group while `callsheet.keen.history.routes` is `true`.
+     */
+    private function registerHistoryRoute(): void
+    {
+        $this->loadApiRoutesFrom(static function (): void {
+            Keen::historyRoutes('callsheet');
         });
     }
 

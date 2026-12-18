@@ -5,7 +5,7 @@ An address book is personal data about people who never signed up. Callsheet kee
 ## Data minimisation
 
 - `fields.note` is off by default: there is nowhere to put free text unless you turn it on.
-- The audit log never records names, addresses, coordinates or contact values while `audit.pii` is `redact` (the default); it records ids, kinds, purposes and which fields changed. Keen redacts by field name, so the list in `CallsheetServiceProvider::REDACTED_FIELDS` applies across the log. `audit.pii: full` records values; the log is append-only and cannot be erased, so use it only with a lawful basis.
+- The audit log never records names, addresses, coordinates or contact values while `audit.pii` is `redact` (the default); it records ids, kinds, purposes and which fields changed. `CallsheetServiceProvider::REDACTED_FIELDS` lists each model's fields, and Keen redacts them only in entries about that model (its snapshots, and the changes and context of entries whose subject it is), so other packages' fields of the same name stay readable. Callsheet puts no personal data in the context of entries about other subjects, so it needs no log-wide rule. `audit.pii: full` records values; the log is append-only and cannot be erased, so use it only with a lawful basis.
 - Shared contacts' phone numbers and emails are masked for members who may not edit them.
 
 ## Access (subject access requests)

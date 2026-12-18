@@ -49,6 +49,21 @@ it('offers every tool, verify-address only with a driver', function (): void {
     expect(offeredTools())->toContain('verify-address');
 });
 
+it('offers the history tool once, only while its flag is on and Callsheet audits', function (): void {
+    $server = new CallsheetServer(new FakeTransporter);
+    $server->createContext();
+    $tools = $server->createContext()->tools()->map(fn (mixed $tool): string => $tool instanceof Tool ? $tool->name() : '')->all();
+
+    expect(array_count_values($tools)['list-callsheet-history-tool'] ?? 0)->toBe(1);
+
+    config()->set('callsheet.keen.history.mcp', false);
+    expect(offeredTools())->not->toContain('list-callsheet-history-tool');
+
+    config()->set('callsheet.keen.history.mcp', true);
+    config()->set('callsheet.audit.enabled', false);
+    expect(offeredTools())->not->toContain('list-callsheet-history-tool');
+});
+
 it('creates a contact, adds an address and a phone, and shows it', function (): void {
     $user = user();
 

@@ -6,6 +6,10 @@
 - `openapi.json`: the OpenAPI 3.1 document of the JSON API, exported from the workbench.
 - `@refactor-circus/callsheet-client`: a typed openapi-fetch client generated from it (`client/`).
 - Atrium module: contacts, addresses, import and export screens, three dashboard widgets and a contact search source, built into `dist/atrium` and declared in `extra.atrium`.
+- Requires `refactor-circus/keen` `^4.0` and `refactor-circus/keystone` `^3.0.4`.
+- History is Callsheet's own: `GET {prefix}/history` and `list-callsheet-history-tool` are served behind `callsheet.keen.history.routes` / `callsheet.keen.history.mcp` (on by default; `CALLSHEET_KEEN_HISTORY_ROUTES`, `CALLSHEET_KEEN_HISTORY_MCP`).
+- Redaction is scoped: with `audit.pii: redact`, Callsheet's personal fields are redacted only in entries about its contacts, addresses and contact points, no longer in every package's entries. `CallsheetServiceProvider::REDACTED_FIELDS` is keyed by model class.
+- Keyed maps answer a JSON object, `{}` when empty, on HTTP and MCP (`errors`, `readiness`, `fields`, `labels`, the stats counts, `erased`, `id_map`), no longer `[]`.
 
 ## [v1.0.0](https://github.com/refactor-circus/callsheet/releases/tag/v1.0.0) - 2026-12-18
 

@@ -418,21 +418,51 @@ return [
     | Audit
     |--------------------------------------------------------------------------
     |
-    | refactor-circus/keen records every change and serves the history at
-    | GET {prefix}/history and the list-callsheet-history-tool MCP tool.
+    | refactor-circus/keen records every change.
     |
     | enabled: true by default (CALLSHEET_AUDIT_ENABLED). False keeps
     |          Callsheet out of the audit log.
-    | pii:     'redact' (default): entries record ids, kinds and which
-    |          fields changed, never names, addresses or contact values.
-    |          'full' records values; use it only with a lawful basis, since
-    |          the audit log is append-only and cannot be erased.
+    | pii:     'redact' (default): entries about contacts, addresses and
+    |          contact points record ids, kinds and which fields changed,
+    |          never names, addresses or contact values. The redaction is
+    |          scoped to Callsheet's models, so other packages' fields of the
+    |          same name are unaffected. 'full' records values; use it only
+    |          with a lawful basis, since the audit log is append-only and
+    |          cannot be erased.
     |
     */
 
     'audit' => [
         'enabled' => filter_var(env('CALLSHEET_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
         'pii' => 'redact',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Keen history
+    |--------------------------------------------------------------------------
+    |
+    | Where Callsheet serves its audit history, read by Keen. Each flag is
+    | read strictly: only the boolean true serves. The host's
+    | keen.history.enabled switches every package's history off.
+    |
+    | history.routes: true by default (CALLSHEET_KEEN_HISTORY_ROUTES).
+    |                 GET {prefix}/history (callsheet.history.index), behind
+    |                 routes.middleware, so keep auth:api there.
+    | history.mcp:    true by default (CALLSHEET_KEEN_HISTORY_MCP). The
+    |                 list-callsheet-history-tool on Callsheet's MCP server,
+    |                 while audit.enabled is on.
+    |
+    | Security: one record's history needs view on it, the whole history
+    | the callsheet.audit.view ability; guests are always refused.
+    |
+    */
+
+    'keen' => [
+        'history' => [
+            'routes' => filter_var(env('CALLSHEET_KEEN_HISTORY_ROUTES', true), FILTER_VALIDATE_BOOLEAN),
+            'mcp' => filter_var(env('CALLSHEET_KEEN_HISTORY_MCP', true), FILTER_VALIDATE_BOOLEAN),
+        ],
     ],
 
     /*

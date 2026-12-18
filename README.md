@@ -168,7 +168,7 @@ All routes sit under `callsheet.routes.prefix` (`/callsheet`) with names `callsh
 | POST | `/privacy/erase-matching` | Erasure by identifier |
 | GET | `/countries`, `/countries/{code}` | Countries, a country's format |
 | GET | `/stats` | Counts, contacts by scope, recent contacts, addresses needing attention (`callsheet.stats.view`) |
-| GET | `/history` | The audit log (Keen) |
+| GET | `/history` | The audit log (Keen), while `keen.history.routes` is on |
 
 ### Authorization
 
@@ -187,7 +187,7 @@ With `callsheet.authorization.enabled` on (the default) a guest gets 401, a reco
 
 ## MCP server
 
-`Mcp\CallsheetServer` serves a tool per routed action over the web at `callsheet.mcp.web.route` and locally with `php artisan mcp:start callsheet`: `list-contacts`, `show-contact`, `create-contact`, `update-contact`, `delete-contact`, `copy-contact`, `lookup-contacts`, `find-duplicate-contacts`, `merge-contacts`, `list-addresses`, `show-address`, `lookup-addresses`, `create-address`, `update-address`, `delete-address`, `check-address`, `verify-address` (only while a driver is set), `apply-address-suggestion`, `list-countries`, `show-country`, `list-defaults`, `set-default-address`, `clear-default-address`, `resolve-address`, `list-contact-points`, `add-contact-point`, `update-contact-point`, `remove-contact-point`, `show-self`, `export-my-data`, `export-contacts`, `erase-contacts-matching` and `callsheet-stats`. Keen adds `list-callsheet-history-tool`. Every tool declares its output schema and answers in the JSON API's shape.
+`Mcp\CallsheetServer` serves a tool per routed action over the web at `callsheet.mcp.web.route` and locally with `php artisan mcp:start callsheet`: `list-contacts`, `show-contact`, `create-contact`, `update-contact`, `delete-contact`, `copy-contact`, `lookup-contacts`, `find-duplicate-contacts`, `merge-contacts`, `list-addresses`, `show-address`, `lookup-addresses`, `create-address`, `update-address`, `delete-address`, `check-address`, `verify-address` (only while a driver is set), `apply-address-suggestion`, `list-countries`, `show-country`, `list-defaults`, `set-default-address`, `clear-default-address`, `resolve-address`, `list-contact-points`, `add-contact-point`, `update-contact-point`, `remove-contact-point`, `show-self`, `export-my-data`, `export-contacts`, `erase-contacts-matching` and `callsheet-stats`. `list-callsheet-history-tool` (Keen's) joins them while `keen.history.mcp` is on and Callsheet audits. Every tool declares its output schema and answers in the JSON API's shape.
 
 ## Cortex
 
@@ -255,7 +255,7 @@ pnpm typecheck && pnpm test && pnpm build
 
 ## Sources and history
 
-Keen records each change with the surface it came through (`web`, `api`, `mcp`, `cortex`, `import`, `cli`, `code`). Records are named without personal data (a contact by its label or kind and short id, an address by label or purpose and country). History is served at `GET /callsheet/history`: one record's history to whoever may view it, the whole log with `callsheet.audit.view`. `audit.enabled: false` keeps Callsheet out of the log.
+Keen records each change with the surface it came through (`web`, `api`, `mcp`, `cortex`, `import`, `cli`, `code`). Records are named without personal data (a contact by its label or kind and short id, an address by label or purpose and country). Callsheet serves its history through Keen at `GET /callsheet/history` and `list-callsheet-history-tool`: one record's history to whoever may view it, the whole log with `callsheet.audit.view`, never to a guest. `keen.history.routes` and `keen.history.mcp` (on by default; only the boolean `true` serves) turn each off, and the host's `keen.history.enabled` turns all packages' history off. `audit.enabled: false` keeps Callsheet out of the log. While `audit.pii` is `redact`, Keen redacts Callsheet's personal fields in entries about its contacts, addresses and contact points only.
 
 ## Events
 

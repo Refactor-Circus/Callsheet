@@ -7,6 +7,7 @@ namespace RefactorCircus\Callsheet\Mcp;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
+use Laravel\Mcp\Server\ServerContext;
 use Laravel\Mcp\Server\Tool;
 use RefactorCircus\Callsheet\Domains\Address\Mcp\Tools\ApplyAddressSuggestionTool;
 use RefactorCircus\Callsheet\Domains\Address\Mcp\Tools\CheckAddressTool;
@@ -41,6 +42,7 @@ use RefactorCircus\Callsheet\Domains\ContactPoint\Mcp\Tools\UpdateContactPointTo
 use RefactorCircus\Callsheet\Domains\Interchange\Mcp\Tools\ExportContactsTool;
 use RefactorCircus\Callsheet\Domains\Privacy\Mcp\Tools\EraseContactsMatchingTool;
 use RefactorCircus\Callsheet\Domains\Privacy\Mcp\Tools\ExportMyDataTool;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Mcp\Server;
 
 #[Name('Callsheet')]
@@ -56,9 +58,9 @@ use RefactorCircus\Keystone\Mcp\Server;
 final class CallsheetServer extends Server
 {
     /**
-     * Every tool the server declares. Keen adds the history tool while
-     * Callsheet audits, and Cortex, when installed, offers them all to its
-     * agents. vCard import is a file upload, so HTTP only.
+     * Every tool the server declares. `createContext()` adds Keen's history
+     * tool, and Cortex, when installed, offers them all to its agents.
+     * vCard import is a file upload, so HTTP only.
      *
      * @var array<int, class-string<Tool>>
      */
@@ -110,7 +112,19 @@ final class CallsheetServer extends Server
     ];
 
     /**
-     * @var array<int, class-string<Tool>>
+     * @var array<int, class-string<Tool>|Tool>
      */
     protected array $tools = self::TOOLS;
+
+    /**
+     * The declared tools plus `list-callsheet-history-tool` while
+     * `callsheet.keen.history.mcp` is `true` and Callsheet audits, decided
+     * again for every context (assigned from `TOOLS`, so it is added once).
+     */
+    public function createContext(): ServerContext
+    {
+        $this->tools = [...self::TOOLS, ...Keen::historyTools('callsheet')];
+
+        return parent::createContext();
+    }
 }

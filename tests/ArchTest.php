@@ -45,10 +45,10 @@ arch('the package names no sibling it does not depend on')
     ->expect('RefactorCircus\Callsheet')
     ->not->toUse(['RefactorCircus\Atrium', 'RefactorCircus\Roster', 'RefactorCircus\Guardian', 'RefactorCircus\Polycart', 'RefactorCircus\Impex', 'RefactorCircus\Cortex', 'Dedoc\Scramble']);
 
-arch('Keen is reached only from the service provider and events')
+arch('Keen is reached only from the service provider, the MCP server and events')
     ->expect('RefactorCircus\Callsheet')
     ->not->toUse('RefactorCircus\Keen')
-    ->ignoring([CallsheetServiceProvider::class, ...Arch::domainNamespaces('RefactorCircus\Callsheet', CALLSHEET_DOMAINS, 'Events')]);
+    ->ignoring([CallsheetServiceProvider::class, CallsheetServer::class, ...Arch::domainNamespaces('RefactorCircus\Callsheet', CALLSHEET_DOMAINS, 'Events')]);
 
 arch('the address library is reached only through its adapters')
     ->expect('RefactorCircus\Callsheet')
