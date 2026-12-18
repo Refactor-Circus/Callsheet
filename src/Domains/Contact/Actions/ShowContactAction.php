@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RefactorCircus\Callsheet\Domains\Contact\Actions;
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use RefactorCircus\Callsheet\Domains\Book\Services\DefaultsFor;
 use RefactorCircus\Callsheet\Domains\Contact\Events\ContactShowingActionEvent;
 use RefactorCircus\Callsheet\Domains\Contact\Events\ContactShownActionEvent;
@@ -23,7 +24,7 @@ final class ShowContactAction extends Action
     {
         ContactShowingActionEvent::dispatch($contact);
 
-        $contact->load(['addresses' => fn ($query) => $query->orderBy('created_at')->orderBy('id'), 'contactPoints' => fn ($query) => $query->orderBy('kind')->orderByDesc('is_primary')->orderBy('created_at')]);
+        $contact->load(['addresses' => fn (HasMany $query): HasMany => $query->orderBy('created_at')->orderBy('id'), 'contactPoints' => fn (HasMany $query): HasMany => $query->orderBy('kind')->orderByDesc('is_primary')->orderBy('created_at')]);
         $this->defaults->mark($user, $contact->addresses);
 
         ContactShownActionEvent::dispatch($contact);

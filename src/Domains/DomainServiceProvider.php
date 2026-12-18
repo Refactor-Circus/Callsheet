@@ -9,6 +9,8 @@ use RefactorCircus\Callsheet\Domains\Address\AddressServiceProvider;
 use RefactorCircus\Callsheet\Domains\Book\BookServiceProvider;
 use RefactorCircus\Callsheet\Domains\Contact\ContactServiceProvider;
 use RefactorCircus\Callsheet\Domains\ContactPoint\ContactPointServiceProvider;
+use RefactorCircus\Callsheet\Domains\Interchange\InterchangeServiceProvider;
+use RefactorCircus\Callsheet\Domains\Privacy\PrivacyServiceProvider;
 
 final class DomainServiceProvider extends ServiceProvider
 {
@@ -20,6 +22,8 @@ final class DomainServiceProvider extends ServiceProvider
         AddressServiceProvider::class,
         ContactPointServiceProvider::class,
         BookServiceProvider::class,
+        InterchangeServiceProvider::class,
+        PrivacyServiceProvider::class,
     ];
 
     public function register(): void

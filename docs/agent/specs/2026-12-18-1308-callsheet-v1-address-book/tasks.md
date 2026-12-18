@@ -43,9 +43,9 @@ depends on: 2, 3, 4
 files: src/Domains/Interchange/*, src/Domains/Privacy/*, src/Support/VCard/*, tests/Feature/InterchangeActionsTest.php, tests/Feature/PrivacyActionsTest.php
 criteria: 23, 24, 27, 48
 
-- [ ] 5.1 Write tests: idempotent import (query count), lenient import, Impex-style array input, vCard round trip, limits, subject export, erasure, prune
-- [ ] 5.2 Implement import, vCard/jCard, privacy actions and commands
-- [ ] 5.3 Run composer test:unit; all green
+- [x] 5.1 Write tests: idempotent import (query count), lenient import, Impex-style array input, vCard round trip, limits, subject export, erasure, prune
+- [x] 5.2 Implement import, vCard/jCard, privacy actions and commands
+- [x] 5.3 Run composer test:unit; all green
 
 ## Group 6: JSON API
 depends on: 2, 3, 4, 5

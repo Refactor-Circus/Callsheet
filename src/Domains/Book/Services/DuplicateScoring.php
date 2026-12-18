@@ -7,6 +7,7 @@ namespace RefactorCircus\Callsheet\Domains\Book\Services;
 use RefactorCircus\Callsheet\Domains\Address\Models\AddressModel;
 use RefactorCircus\Callsheet\Domains\Contact\Models\ContactModel;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Enums\ContactPointKind;
+use RefactorCircus\Callsheet\Domains\ContactPoint\Models\ContactPointModel;
 use RefactorCircus\Callsheet\Support\Text;
 
 /**
@@ -69,8 +70,8 @@ final class DuplicateScoring
     private function keys(ContactModel $contact, ContactPointKind $kind): array
     {
         return array_values($contact->contactPoints
-            ->filter(static fn ($point): bool => $point->kind === $kind && $point->is_valid)
-            ->map(static fn ($point): string => $kind === ContactPointKind::Phone ? (string) $point->value : $point->comparison_key)
+            ->filter(static fn (ContactPointModel $point): bool => $point->kind === $kind && $point->is_valid)
+            ->map(static fn (ContactPointModel $point): string => $kind === ContactPointKind::Phone ? (string) $point->value : $point->comparison_key)
             ->all());
     }
 
