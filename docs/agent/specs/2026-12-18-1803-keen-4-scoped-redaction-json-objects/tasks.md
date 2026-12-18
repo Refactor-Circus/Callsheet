@@ -14,6 +14,6 @@ depends on: 1
 files: src/Domains/Address/Resources/AddressCheckResource.php, src/Domains/Address/Resources/AddressFormatResource.php, src/Domains/Book/Resources/StatsResource.php, src/Domains/Privacy/Http/Requests/EraseContactsMatchingRequest.php, src/Domains/Privacy/Mcp/Requests/EraseContactsMatchingMcpRequest.php, src/Domains/Book/Http/Requests/MergeContactsRequest.php, src/Domains/Book/Mcp/Requests/MergeContactsMcpRequest.php, tests/Feature/Http/*, tests/Feature/Mcp/McpTest.php, docs/agent/standards-feedback.md, openapi.json, client/*, dist/atrium/*
 criteria: 8, 9
 
-- [ ] 2.1 Write tests: empty maps answer `{}` over HTTP and MCP (check-address errors, stats counts, erase erased), and MCP outputs pass their schemas
-- [ ] 2.2 Wrap the maps in `(object)`; close the standards-feedback row; regenerate openapi.json, the TS client and the Atrium build if they change
-- [ ] 2.3 Run composer test:unit and the Atrium checks; all green
+- [x] 2.1 Write tests: empty maps answer `{}` over HTTP and MCP (check-address errors, stats counts, erase erased), and MCP outputs pass their schemas
+- [x] 2.2 Wrap the maps in `(object)`; close the standards-feedback row; regenerate openapi.json, the TS client and the Atrium build if they change
+- [x] 2.3 Run composer test:unit and the Atrium checks; all green
