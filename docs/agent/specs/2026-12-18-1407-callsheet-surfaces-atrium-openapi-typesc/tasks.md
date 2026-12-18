@@ -39,6 +39,8 @@ depends on: 2, 3
 files: .github/workflows/tests.yml, README.md, CHANGELOG.md, tests/Feature/OpenApiTest.php, tests/Feature/AtriumModuleTest.php
 criteria: 26, 27, 28
 
-- [ ] 4.1 Write CI assertions (client and ui jobs)
-- [ ] 4.2 client and ui jobs; README sections; CHANGELOG entry
-- [ ] 4.3 Run composer test; all green
+Note: both CI jobs and their assertions landed earlier (client in group 2, ui in group 3); this group verified them and wrote the docs.
+
+- [x] 4.1 Write CI assertions (client and ui jobs)
+- [x] 4.2 client and ui jobs; README sections; CHANGELOG entry
+- [x] 4.3 Run composer test; all green
