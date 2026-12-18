@@ -11,13 +11,15 @@ criteria: 1, 2
 
 ## Group 2: OpenAPI document and TypeScript client
 depends on: 1
-files: workbench/app/Providers/WorkbenchServiceProvider.php, testbench.yaml, bin/client-stamp.php, composer.json, .gitattributes, openapi.json, client/package.json, client/package-lock.json, client/tsconfig.json, client/src/index.ts, client/src/schema.d.ts, client/dist/index.js, client/dist/index.d.ts, client/openapi.sha256, tests/Feature/OpenApiTest.php
+files: workbench/app/Providers/WorkbenchServiceProvider.php, testbench.yaml, src/Domains/*/Http/Controllers/*.php (operation summaries), .github/workflows/tests.yml (client job), bin/client-stamp.php, composer.json, .gitattributes, openapi.json, client/package.json, client/package-lock.json, client/tsconfig.json, client/src/index.ts, client/src/schema.d.ts, client/dist/index.js, client/dist/index.d.ts, client/openapi.sha256, tests/Feature/OpenApiTest.php
 criteria: 3, 4, 5, 6, 7, 8, 9, 10, 11
 
-- [ ] 2.1 Write tests/Feature/OpenApiTest.php (document, export, client, stamp, scripts)
-- [ ] 2.2 Workbench Scramble configuration and workbench:openapi; testbench providers
-- [ ] 2.3 client/ package, bin/client-stamp.php, composer client:generate; generate and commit
-- [ ] 2.4 Run composer test:unit; all green
+- [x] 2.1 Write tests/Feature/OpenApiTest.php (document, export, client, stamp, scripts)
+- [x] 2.2 Workbench Scramble configuration and workbench:openapi; testbench providers
+- [x] 2.3 client/ package, bin/client-stamp.php, composer client:generate; generate and commit
+- [x] 2.4 Run composer test:unit; all green
+
+Note: the controllers gained PHPDoc summaries (Scramble's operation summary), and the CI `client` job moved here from group 4 so OpenApiTest's CI assertion is green when the group closes.
 
 ## Group 3: Atrium module
 depends on: 2
