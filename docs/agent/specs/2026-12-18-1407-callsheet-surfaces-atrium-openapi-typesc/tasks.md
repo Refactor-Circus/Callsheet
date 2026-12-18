@@ -1,0 +1,40 @@
+# Tasks: Callsheet surfaces: Atrium, OpenAPI, TypeScript client
+
+## Group 1: Stats for the widgets
+depends on: none
+files: src/Domains/Book/Data/StatsData.php, src/Domains/Book/Actions/ShowStatsAction.php, src/Domains/Book/Resources/StatsResource.php, tests/Feature/BookActionsTest.php, tests/Feature/Http/BookApiTest.php
+criteria: 1, 2
+
+- [ ] 1.1 Write tests: action answers the four new fields over visible contacts only; HTTP answers them
+- [ ] 1.2 Extend StatsData, ShowStatsAction, StatsResource (toArray and schema)
+- [ ] 1.3 Run composer test:unit; all green
+
+## Group 2: OpenAPI document and TypeScript client
+depends on: 1
+files: workbench/app/Providers/WorkbenchServiceProvider.php, testbench.yaml, bin/client-stamp.php, composer.json, .gitattributes, openapi.json, client/package.json, client/package-lock.json, client/tsconfig.json, client/src/index.ts, client/src/schema.d.ts, client/dist/index.js, client/dist/index.d.ts, client/openapi.sha256, tests/Feature/OpenApiTest.php
+criteria: 3, 4, 5, 6, 7, 8, 9, 10, 11
+
+- [ ] 2.1 Write tests/Feature/OpenApiTest.php (document, export, client, stamp, scripts)
+- [ ] 2.2 Workbench Scramble configuration and workbench:openapi; testbench providers
+- [ ] 2.3 client/ package, bin/client-stamp.php, composer client:generate; generate and commit
+- [ ] 2.4 Run composer test:unit; all green
+
+## Group 3: Atrium module
+depends on: 2
+files: atrium/**, dist/atrium/**, composer.json (extra.atrium), tests/Feature/AtriumModuleTest.php
+criteria: 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25
+
+- [ ] 3.1 Write Vitest suites (manifest/registrations, Nuxt UI guard, each screen, widgets, search, accessibility) and AtriumModuleTest
+- [ ] 3.2 Module scaffolding (package.json, lock, vite, tsconfig, env.d.ts, integration.json, atrium.ts, routes.ts, locales)
+- [ ] 3.3 Pages, components, widgets and search source
+- [ ] 3.4 pnpm typecheck, pnpm test, pnpm build; commit dist/atrium
+- [ ] 3.5 Run composer test:unit; all green
+
+## Group 4: CI and docs
+depends on: 2, 3
+files: .github/workflows/tests.yml, README.md, CHANGELOG.md, tests/Feature/OpenApiTest.php, tests/Feature/AtriumModuleTest.php
+criteria: 26, 27, 28
+
+- [ ] 4.1 Write CI assertions (client and ui jobs)
+- [ ] 4.2 client and ui jobs; README sections; CHANGELOG entry
+- [ ] 4.3 Run composer test; all green
