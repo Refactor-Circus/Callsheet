@@ -5,9 +5,9 @@ depends on: none
 files: composer.json, src/CallsheetServiceProvider.php, src/Mcp/CallsheetServer.php, config/callsheet.php, tests/Feature/KeenTest.php, tests/Feature/Mcp/McpTest.php, tests/Feature/OpenApiTest.php, tests/ArchTest.php, tests/TestCase.php, docs/privacy.md, README.md, docs/agent/standards-feedback.md
 criteria: 1, 2, 3, 4, 5, 6, 7, 10, 11
 
-- [ ] 1.1 Write tests: scoped redactedFor per model and none for another package's model; values recorded under `pii: full`; merge leaves no personal data; history route present/absent/strict per flag and guest 401; history tool offered per flag and audit, once across two contexts
-- [ ] 1.2 Bump composer constraints, drop Cortex; `redactFor()` per model; history flags in config; `historyRoutes()` in the provider; `historyTools()` in `createContext()`; ArchTest boundary; `Http::preventStrayRequests()`; docs
-- [ ] 1.3 Run composer test:unit; all green
+- [x] 1.1 Write tests: scoped redactedFor per model and none for another package's model; values recorded under `pii: full`; merge leaves no personal data; history route present/absent/strict per flag and guest 401; history tool offered per flag and audit, once across two contexts
+- [x] 1.2 Bump composer constraints, drop Cortex; `redactFor()` per model; history flags in config; `historyRoutes()` in the provider; `historyTools()` in `createContext()`; ArchTest boundary; `Http::preventStrayRequests()`; docs
+- [x] 1.3 Run composer test:unit; all green
 
 ## Group 2: Keyed maps as JSON objects
 depends on: 1
