@@ -5,11 +5,11 @@ depends on: none
 files: config/callsheet.php, lang/en/*.php, database/migrations/*, src/CallsheetServiceProvider.php, src/Callsheet.php, src/Facades/Callsheet.php, src/Exceptions/*, src/Support/*, src/Domains/DomainServiceProvider.php, src/Domains/*/{Models,Events/*Event (lifecycle),Policies,Contracts,Concerns,Enums}/*, src/Domains/*/*ServiceProvider.php, src/Testing/FakeAddressVerifier.php, tests/TestCase.php, tests/Pest.php, tests/Fixtures/*, tests/Unit/AddressFingerprintTest.php, tests/Feature/ProviderTest.php, tests/Feature/ModelsTest.php
 criteria: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 39, 40, 41, 42, 44
 
-- [ ] 1.1 Write tests: fingerprint digests (incl. non-Latin), config shape, publish tags, lifecycle events per hook, self card uniqueness, language override
-- [ ] 1.2 Implement config, language lines, Tables, Morphs, Visibility, policies, abilities, exceptions
-- [ ] 1.3 Implement the three migrations and the four models with lifecycle events
-- [ ] 1.4 Implement contracts with default bindings and the library adapters (CountryData, AddressFormatter, PhoneNumbers)
-- [ ] 1.5 Run composer test:unit; all green
+- [x] 1.1 Write tests: fingerprint digests (incl. non-Latin), config shape, publish tags, lifecycle events per hook, self card uniqueness, language override
+- [x] 1.2 Implement config, language lines, Tables, Morphs, Visibility, policies, abilities, exceptions
+- [x] 1.3 Implement the three migrations and the four models with lifecycle events
+- [x] 1.4 Implement contracts with default bindings and the library adapters (CountryData, AddressFormatter, PhoneNumbers)
+- [x] 1.5 Run composer test:unit; all green
 
 ## Group 2: Contact and Book actions
 depends on: 1
