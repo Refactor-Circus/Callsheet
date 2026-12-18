@@ -25,9 +25,9 @@ depends on: 1
 files: src/Domains/Address/{Actions,Data,Events,Resources,Services,Rules,Jobs}/*, tests/Feature/AddressActionsTest.php, tests/Unit/ReadinessTest.php, tests/Unit/FormattingTest.php, tests/Feature/ContractsTest.php
 criteria: 7, 13, 14, 19, 21, 25, 42
 
-- [ ] 3.1 Write tests: tenant isolation, idempotent create, in-place update and collision, readiness (US, GB, JP, HK), formatting (US, DE, JP local/Latin, GB), verification modes and a throwing driver, stub CountryData
-- [ ] 3.2 Implement validation, readiness, formatting, fingerprinting and verification
-- [ ] 3.3 Run composer test:unit; all green
+- [x] 3.1 Write tests: tenant isolation, idempotent create, in-place update and collision, readiness (US, GB, JP, HK), formatting (US, DE, JP local/Latin, GB), verification modes and a throwing driver, stub CountryData
+- [x] 3.2 Implement validation, readiness, formatting, fingerprinting and verification
+- [x] 3.3 Run composer test:unit; all green
 
 ## Group 4: Contact point actions
 depends on: 1
