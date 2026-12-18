@@ -1,0 +1,13 @@
+{
+  "key": "callsheet",
+  "shared_api": "2.0",
+  "root": "../../atrium",
+  "inputs": [
+    "src",
+    "../client/src",
+    "package.json",
+    "vite.config.ts",
+    "pnpm-lock.yaml"
+  ],
+  "hash": "8a09958bc6b61f65a39c1656587812b9b37a55b591347f4f096e8b633b88edb7"
+}
