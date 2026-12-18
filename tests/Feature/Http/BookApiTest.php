@@ -95,3 +95,13 @@ it('shows stats to those granted them', function (): void {
     $this->getJson(route('callsheet.stats.show'))->assertOk()->assertJsonPath('data.contacts', 1)
         ->assertJsonStructure(['data' => ['contacts_by_scope' => [['scope_type', 'scope_id', 'count']], 'recent_contacts' => [['id', 'display_name', 'kind', 'updated_at']], 'addresses_needing_attention', 'attention_addresses']]);
 });
+
+it('answers empty stats counts as JSON objects', function (): void {
+    $user = signInToApi();
+    FakePermissions::install()->grant($user, 'callsheet.stats.view');
+
+    expect((string) $this->getJson(route('callsheet.stats.show'))->assertOk()->getContent())
+        ->toContain('"addresses_by_country":{}')
+        ->toContain('"addresses_by_verification":{}')
+        ->toContain('"contact_points_by_kind":{}');
+});

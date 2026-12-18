@@ -178,3 +178,15 @@ it('answers the stats the Atrium widgets read', function (): void {
             ->where('data.attention_addresses', [])
             ->etc());
 });
+
+it('answers empty keyed maps as JSON objects that pass the output schema', function (): void {
+    $user = user();
+    FakePermissions::install()->grant($user, 'callsheet.stats.view');
+
+    mcpToolAs($user, CheckAddressTool::class, usAddress())
+        ->assertOk()
+        ->assertSee(['"errors":{}', '"readiness":{}']);
+    mcpToolAs($user, CallsheetStatsTool::class)
+        ->assertOk()
+        ->assertSee(['"addresses_by_country":{}', '"addresses_by_verification":{}', '"contact_points_by_kind":{}']);
+});

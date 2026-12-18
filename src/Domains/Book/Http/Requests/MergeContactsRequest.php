@@ -35,7 +35,7 @@ final class MergeContactsRequest extends Request
 
         $merged = Results::of($result, MergedContactsData::class);
 
-        return (new ContactResource($merged->survivor->load(['addresses', 'contactPoints'])))->additional(['meta' => ['id_map' => $merged->idMap]])->response();
+        return (new ContactResource($merged->survivor->load(['addresses', 'contactPoints'])))->additional(['meta' => ['id_map' => (object) $merged->idMap]])->response();
     }
 
     /**

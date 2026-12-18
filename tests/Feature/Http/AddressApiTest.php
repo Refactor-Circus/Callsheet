@@ -101,3 +101,11 @@ it('serves a host country over HTTP', function (): void {
 
     $this->getJson(route('callsheet.countries.show', 'QZ'))->assertOk()->assertJsonPath('data.country_code', 'QZ');
 });
+
+it('answers empty keyed maps as JSON objects', function (): void {
+    signInToApi();
+
+    $content = (string) $this->postJson(route('callsheet.addresses.check'), usAddress())->assertOk()->assertJsonPath('data.valid', true)->getContent();
+
+    expect($content)->toContain('"errors":{}')->toContain('"readiness":{}');
+});
