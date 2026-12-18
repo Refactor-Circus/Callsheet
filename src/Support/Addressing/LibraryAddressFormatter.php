@@ -51,7 +51,7 @@ final class LibraryAddressFormatter implements AddressFormatter
             addressLine3: $address->addressLine3 ?? '',
             organization: $options->organization ?? $address->organization ?? '',
             givenName: $options->recipient ?? $address->recipient ?? '',
-            locale: $address->locale ?? 'und',
+            locale: self::addressLocale($address->locale),
         );
 
         $locale = $options->locale ?? $this->locale();
@@ -70,6 +70,20 @@ final class LibraryAddressFormatter implements AddressFormatter
     private static function lines(string $formatted): array
     {
         return array_values(array_filter(array_map(trim(...), explode("\n", $formatted)), static fn (string $line): bool => $line !== ''));
+    }
+
+    /**
+     * The library reads `ja-Latn` as `ja` and picks the local (Japanese)
+     * format; any locale written in Latin script asks for the Latin format,
+     * which the library selects with `und-Latn`.
+     */
+    private static function addressLocale(?string $locale): string
+    {
+        if ($locale === null || $locale === '') {
+            return 'und';
+        }
+
+        return preg_match('/[-_]Latn(?:[-_]|$)/i', $locale) === 1 ? 'und-Latn' : $locale;
     }
 
     private function locale(): string

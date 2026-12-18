@@ -53,7 +53,7 @@ final class Morphs
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param  array<array-key, mixed>  $data
      */
     public function ownerFrom(array $data): ?Model
     {
@@ -61,7 +61,7 @@ final class Morphs
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param  array<array-key, mixed>  $data
      */
     public function scopeFrom(array $data): ?Model
     {
@@ -71,7 +71,7 @@ final class Morphs
     /**
      * A default's holder: any configured owner or scope.
      *
-     * @param  array<string, mixed>  $data
+     * @param  array<array-key, mixed>  $data
      */
     public function holderFrom(array $data): ?Model
     {
@@ -138,7 +138,7 @@ final class Morphs
     }
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param  array<array-key, mixed>  $data
      * @param  list<string>  $groups
      */
     private function pair(array $data, string $prefix, array $groups): ?Model

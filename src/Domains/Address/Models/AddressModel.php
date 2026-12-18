@@ -69,6 +69,14 @@ class AddressModel extends Model
         'verified_at', 'verification_retain_until', 'latitude', 'longitude', 'geocode_granularity', 'validation_issues',
     ];
 
+    /**
+     * The purposes this address is the viewer's default for, filled by the
+     * read actions for AddressResource; never stored.
+     *
+     * @var list<string>|null
+     */
+    public ?array $defaultFor = null;
+
     protected $guarded = [];
 
     protected $attributes = [

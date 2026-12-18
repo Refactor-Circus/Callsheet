@@ -6,10 +6,14 @@ namespace RefactorCircus\Callsheet\Domains\Address;
 
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\Facades\Event;
 use RefactorCircus\Callsheet\Domains\Address\Contracts\AddressFormatter;
 use RefactorCircus\Callsheet\Domains\Address\Contracts\AddressVerifier;
 use RefactorCircus\Callsheet\Domains\Address\Contracts\CountryData;
+use RefactorCircus\Callsheet\Domains\Address\Events\AddressCreatedActionEvent;
+use RefactorCircus\Callsheet\Domains\Address\Events\AddressUpdatedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Exceptions\VerifierNotConfiguredException;
+use RefactorCircus\Callsheet\Domains\Address\Listeners\VerifyChangedAddress;
 use RefactorCircus\Callsheet\Domains\Address\Verifiers\NullAddressVerifier;
 use RefactorCircus\Callsheet\Support\Addressing\LibraryAddressFormatter;
 use RefactorCircus\Callsheet\Support\Addressing\LibraryCountryData;
@@ -17,6 +21,12 @@ use RefactorCircus\Keystone\Support\ServiceProvider;
 
 final class AddressServiceProvider extends ServiceProvider
 {
+    public function boot(): void
+    {
+        Event::listen(AddressCreatedActionEvent::class, VerifyChangedAddress::class);
+        Event::listen(AddressUpdatedActionEvent::class, VerifyChangedAddress::class);
+    }
+
     public function register(): void
     {
         $this->app->singleton(CountryData::class, LibraryCountryData::class);

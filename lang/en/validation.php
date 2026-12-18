@@ -7,7 +7,7 @@ return [
     'required' => 'The :field is required for :country addresses.',
     'unused' => 'The :field is not used in :country addresses.',
     'invalid' => 'The :field is not valid for :country.',
-    'postal_code' => 'The :field does not match the format for :country (for example :example).',
+    'postal_code' => 'The :field does not match the format for :country.',
     'country' => 'The country must be an ISO 3166-1 alpha-2 code the address book allows.',
     'duplicate_address' => 'This contact already has that address.',
     'address_not_in_book' => 'That address is not in your address book.',
