@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace RefactorCircus\Callsheet\Domains\Contact\Data;
+namespace RefactorCircus\Callsheet\Domains\Contact\Support;
 
 use Illuminate\Validation\Rule;
 use RefactorCircus\Callsheet\Domains\Contact\Enums\ContactKind;

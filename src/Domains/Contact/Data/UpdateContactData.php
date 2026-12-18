@@ -6,6 +6,7 @@ namespace RefactorCircus\Callsheet\Domains\Contact\Data;
 
 use Illuminate\Database\Eloquent\Model;
 use RefactorCircus\Callsheet\Domains\Contact\Enums\ContactKind;
+use RefactorCircus\Callsheet\Domains\Contact\Support\ContactFieldsRules;
 use RefactorCircus\Callsheet\Support\Morphs;
 use RefactorCircus\Keystone\Data\Data;
 use RefactorCircus\Keystone\Data\Missing;

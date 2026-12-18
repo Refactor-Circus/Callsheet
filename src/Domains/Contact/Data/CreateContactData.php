@@ -7,6 +7,7 @@ namespace RefactorCircus\Callsheet\Domains\Contact\Data;
 use Illuminate\Database\Eloquent\Model;
 use RefactorCircus\Callsheet\Domains\Address\Data\CreateAddressData;
 use RefactorCircus\Callsheet\Domains\Contact\Enums\ContactKind;
+use RefactorCircus\Callsheet\Domains\Contact\Support\ContactFieldsRules;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Data\AddContactPointData;
 use RefactorCircus\Callsheet\Support\Morphs;
 use RefactorCircus\Keystone\Data\Attributes\ListOf;

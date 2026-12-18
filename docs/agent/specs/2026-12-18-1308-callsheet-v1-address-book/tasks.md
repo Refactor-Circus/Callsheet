@@ -79,5 +79,5 @@ depends on: 8
 files: tests/ArchTest.php
 criteria: 52, 53, 54
 
-- [ ] 9.1 Write the arch rules (dependencies, adapter confinement, naming, handle() protected, policies, lifecycle classes, parity, verification writer)
-- [ ] 9.2 Run composer test; all green
+- [x] 9.1 Write the arch rules (dependencies, adapter confinement, naming, handle() protected, policies, lifecycle classes, parity, verification writer)
+- [x] 9.2 Run composer test; all green

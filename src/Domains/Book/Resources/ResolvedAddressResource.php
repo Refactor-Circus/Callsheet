@@ -7,6 +7,7 @@ namespace RefactorCircus\Callsheet\Domains\Book\Resources;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request;
 use Illuminate\JsonSchema\Types\Type;
+use RefactorCircus\Callsheet\Domains\Address\Data\ReadinessIssueData;
 use RefactorCircus\Callsheet\Domains\Book\Data\ResolvedAddressData;
 use RefactorCircus\Keystone\Http\Resources\JsonResource;
 
@@ -57,7 +58,7 @@ final class ResolvedAddressResource extends JsonResource
             'source' => $resolved->source,
             'address_id' => $resolved->address?->id,
             ...$resolved->snapshot->toArray(),
-            'issues' => array_map(static fn ($issue): array => $issue->toArray(), $resolved->issues),
+            'issues' => array_map(static fn (ReadinessIssueData $issue): array => $issue->toArray(), $resolved->issues),
         ];
     }
 }

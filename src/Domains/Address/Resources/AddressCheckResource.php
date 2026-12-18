@@ -8,6 +8,7 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request;
 use Illuminate\JsonSchema\Types\Type;
 use RefactorCircus\Callsheet\Domains\Address\Data\AddressCheckOutcomeData;
+use RefactorCircus\Callsheet\Domains\Address\Data\ReadinessIssueData;
 use RefactorCircus\Keystone\Http\Resources\JsonResource;
 
 /**
@@ -40,7 +41,7 @@ final class AddressCheckResource extends JsonResource
         return [
             'valid' => $outcome->errors === [],
             'errors' => $outcome->errors,
-            'readiness' => array_map(static fn (array $issues): array => array_map(static fn ($issue): array => $issue->toArray(), $issues), $outcome->readiness),
+            'readiness' => array_map(static fn (array $issues): array => array_map(static fn (ReadinessIssueData $issue): array => $issue->toArray(), $issues), $outcome->readiness),
             'fields' => $outcome->fields->columns(),
             'formatted' => $formatted === null ? null : ['single_line' => $formatted->singleLine, 'lines' => $formatted->lines, 'label' => $formatted->label],
         ];
