@@ -52,7 +52,7 @@ final class AddressFormatResource extends JsonResource
             'used_fields' => $format->usedFields,
             'required_fields' => $format->requiredFields,
             'uppercase_fields' => $format->uppercaseFields,
-            'labels' => (object) $format->labels,
+            'labels' => $format->labels,
             'postal_code_pattern' => $format->postalCodePattern,
             'postal_code_example' => $format->postalCodeExample,
             'postal_code_prefix' => $format->postalCodePrefix,

@@ -39,8 +39,8 @@ final class AddressCheckResource extends JsonResource
 
         return [
             'valid' => $outcome->errors === [],
-            'errors' => (object) $outcome->errors,
-            'readiness' => (object) array_map(static fn (array $issues): array => array_map(static fn ($issue): array => $issue->toArray(), $issues), $outcome->readiness),
+            'errors' => $outcome->errors,
+            'readiness' => array_map(static fn (array $issues): array => array_map(static fn ($issue): array => $issue->toArray(), $issues), $outcome->readiness),
             'fields' => $outcome->fields->columns(),
             'formatted' => $formatted === null ? null : ['single_line' => $formatted->singleLine, 'lines' => $formatted->lines, 'label' => $formatted->label],
         ];

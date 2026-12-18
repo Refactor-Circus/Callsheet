@@ -43,9 +43,9 @@ final class StatsResource extends JsonResource
             'shared_contacts' => $stats->sharedContacts,
             'addresses' => $stats->addresses,
             'contact_points' => $stats->contactPoints,
-            'addresses_by_country' => (object) $stats->addressesByCountry,
-            'addresses_by_verification' => (object) $stats->addressesByVerification,
-            'contact_points_by_kind' => (object) $stats->contactPointsByKind,
+            'addresses_by_country' => $stats->addressesByCountry,
+            'addresses_by_verification' => $stats->addressesByVerification,
+            'contact_points_by_kind' => $stats->contactPointsByKind,
         ];
     }
 }

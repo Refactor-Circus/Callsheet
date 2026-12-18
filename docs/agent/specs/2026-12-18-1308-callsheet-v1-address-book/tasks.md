@@ -61,9 +61,9 @@ depends on: 6
 files: src/Mcp/*, src/Domains/*/Mcp/*, tests/Feature/Mcp/*
 criteria: 36, 37, 38
 
-- [ ] 7.1 Write MCP tests: wiring, output schemas, masking, erase never echoes the identifier, parity
-- [ ] 7.2 Implement the server, tools and MCP requests
-- [ ] 7.3 Run composer test:unit; all green
+- [x] 7.1 Write MCP tests: wiring, output schemas, masking, erase never echoes the identifier, parity
+- [x] 7.2 Implement the server, tools and MCP requests
+- [x] 7.3 Run composer test:unit; all green
 
 ## Group 8: Keen, Cortex and docs
 depends on: 7

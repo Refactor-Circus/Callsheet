@@ -36,6 +36,6 @@ final class ListAddressesTool extends Tool
 
     public function outputSchema(JsonSchema $schema): array
     {
-        return [...AddressResource::collectionSchema($schema, ListAddressesData::pagination()), 'meta' => $schema->object(['on_file' => $schema->array()->items($schema->object(ResolvedAddressResource::schema($schema)))->description('Read-only; id is null.')->required()])->required()];
+        return [...AddressResource::collectionSchema($schema, ListAddressesData::pagination()), 'meta' => $schema->object(['current_page' => $schema->integer()->required(), 'last_page' => $schema->integer()->required(), 'per_page' => $schema->integer()->required(), 'total' => $schema->integer()->required(), 'on_file' => $schema->array()->items($schema->object(ResolvedAddressResource::schema($schema)))->description('Read-only; id is null.')->required()])->required()];
     }
 }

@@ -27,7 +27,7 @@ final class EraseContactsMatchingMcpRequest extends Request
     {
         $result = app(EraseContactsMatchingAction::class)->execute(EraseContactsMatchingData::fromValidated($validated));
 
-        return Response::structured(['data' => ['erased' => (object) (is_array($result) ? $result : [])]]);
+        return Response::structured(['data' => ['erased' => is_array($result) ? $result : []]]);
     }
 
     /**

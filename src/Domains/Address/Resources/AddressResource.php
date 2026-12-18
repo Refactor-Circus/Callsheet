@@ -101,7 +101,7 @@ final class AddressResource extends JsonResource
             'geocode' => [
                 'latitude' => $address->latitude === null ? null : (float) $address->latitude,
                 'longitude' => $address->longitude === null ? null : (float) $address->longitude,
-                'granularity' => $address->geocode_granularity,
+                'granularity' => $address->geocode_granularity?->value,
             ],
             'validation_issues' => $address->validation_issues,
             'formatted' => ['single_line' => $formatted->singleLine, 'lines' => $formatted->lines, 'label' => $formatted->label],

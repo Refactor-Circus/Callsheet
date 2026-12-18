@@ -30,7 +30,7 @@ final class EraseContactsMatchingRequest extends Request
         $validated = $this->validated();
         $result = app(EraseContactsMatchingAction::class)->execute(EraseContactsMatchingData::fromValidated($validated));
 
-        return response()->json(['data' => ['erased' => (object) (is_array($result) ? $result : [])]]);
+        return response()->json(['data' => ['erased' => is_array($result) ? $result : []]]);
     }
 
     /**
