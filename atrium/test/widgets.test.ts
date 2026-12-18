@@ -5,7 +5,7 @@ import CallsheetAddressesNeedingAttention from '../src/components/CallsheetAddre
 import CallsheetContactsByScope from '../src/components/CallsheetContactsByScope.vue'
 import CallsheetRecentChanges from '../src/components/CallsheetRecentChanges.vue'
 import { useAtrium } from '@refactor-circus/atrium'
-import { mockPackageApi, mountIntegration, reply, resetPackageApis, settle, withSetup, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
+import { expectAccessible, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, type PackageCall, type PackageRoutes, withSetup } from '@refactor-circus/atrium/testing'
 import { ADDRESS_ID, CONTACT_ID, requests, stats } from './data'
 
 /*
@@ -74,6 +74,8 @@ describe('callsheet.contacts-by-scope', () => {
 
     const rows = wrapper.findAll('[data-testid="callsheet-scope-count"]').map(row => row.text())
     expect(rows).toEqual(['Not shared9 contacts', 'team #33 contacts'])
+
+    await expectAccessible(wrapper)
   })
 
   it('says so when the book is empty', async () => {
@@ -81,6 +83,8 @@ describe('callsheet.contacts-by-scope', () => {
     const wrapper = await mountDashboard()
 
     expect(wrapper.find('[data-testid="callsheet-no-scopes"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -93,6 +97,8 @@ describe('callsheet.recent-changes', () => {
     expect(recent).toHaveLength(1)
     expect(recent[0]!.text()).toContain('Grace Hopper')
     expect(recent[0]!.find('a').attributes('href')).toBe(`/callsheet/contacts/${CONTACT_ID}`)
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -109,6 +115,8 @@ describe('callsheet.addresses-needing-attention', () => {
     expect(rows[0]!.text()).toContain('Validation issues')
     expect(rows[0]!.text()).toContain('Could not verify')
     expect(rows[0]!.find('a').attributes('href')).toBe(`/callsheet/addresses/${ADDRESS_ID}`)
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -120,6 +128,8 @@ describe('failures', () => {
     expect(wrapper.findAll('[data-testid="callsheet-scope-count"]')).toHaveLength(0)
     expect(wrapper.text()).not.toContain('failed to load')
     expect(wrapper.text().match(/access/gi)?.length).toBeGreaterThanOrEqual(3)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the error card when stats.show fails', async () => {
@@ -128,5 +138,7 @@ describe('failures', () => {
 
     expect(wrapper.findAll('[data-testid="callsheet-recent-contact"]')).toHaveLength(0)
     expect(wrapper.text().match(/failed to load/g)).toHaveLength(3)
+
+    await expectAccessible(wrapper)
   })
 })

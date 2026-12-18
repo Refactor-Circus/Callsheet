@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import ContactPage from '../src/pages/contacts/[contact].vue'
-import { chooseOption, clearAtriumData, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, useRouter, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
+import { chooseOption, clearAtriumData, expectAccessible, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, type PackageCall, type PackageRoutes, useRouter } from '@refactor-circus/atrium/testing'
 import { ADDRESS_ID, CONTACT_ID, OTHER_ID, POINT_ID, address, contact, duplicate, point, requests, screenPayload } from './data'
 
 /*
@@ -58,6 +58,8 @@ describe('loading', () => {
 
     expect(wrapper.find('[data-testid="callsheet-contact-title"]').text()).toBe('Grace Hopper')
     expect(wrapper.find('[data-testid="callsheet-details"]').text()).toContain('Amazing Grace')
+
+    await expectAccessible(wrapper)
   })
 
   it('says so when the contact does not exist', async () => {
@@ -65,6 +67,8 @@ describe('loading', () => {
     const wrapper = await mountPage()
 
     expect(wrapper.find('[data-testid="callsheet-not-found"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -84,6 +88,8 @@ describe('editing and deleting', () => {
     expect(requests(calls, 'PATCH', '/contacts/{contact}')[0]!.body).toMatchObject({ job_title: 'Commodore', given_name: 'Grace', label: null })
     expect(requests(calls, 'GET', '/contacts/{contact}')).toHaveLength(2)
     expect(wrapper.find('[data-testid="callsheet-notice"]').text()).toContain('Contact saved.')
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes after a confirmation and returns to the list', async () => {
@@ -96,6 +102,8 @@ describe('editing and deleting', () => {
     expect(window.confirm).toHaveBeenCalled()
     expect(requests(calls, 'DELETE', '/contacts/{contact}')).toHaveLength(1)
     expect(useRouter().currentRoute.value.path).toBe('/callsheet/contacts')
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes nothing when the confirmation is refused', async () => {
@@ -107,6 +115,8 @@ describe('editing and deleting', () => {
     await settle()
 
     expect(requests(calls, 'DELETE', '/contacts/{contact}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when the change is refused', async () => {
@@ -117,6 +127,8 @@ describe('editing and deleting', () => {
     await settle()
 
     expect(wrapper.find('[role="alert"]').text()).toContain('You may not make this change.')
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -130,6 +142,8 @@ describe('addresses and defaults', () => {
     expect(shown.find('[data-testid="callsheet-verification"]').text()).toBe('Not verified')
     expect(shown.find('[data-testid="callsheet-attention-badge"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="callsheet-add-address"]').attributes('href')).toBe(`/callsheet/contacts/${CONTACT_ID}/addresses/new`)
+
+    await expectAccessible(wrapper)
   })
 
   it('marks an address that needs attention', async () => {
@@ -138,6 +152,8 @@ describe('addresses and defaults', () => {
 
     expect(wrapper.find('[data-testid="callsheet-attention-badge"]').text()).toBe('Needs attention')
     expect(wrapper.find('[data-testid="callsheet-verification"]').text()).toBe('Could not verify')
+
+    await expectAccessible(wrapper)
   })
 
   it('makes an address the default for a purpose it carries, through defaults.update', async () => {
@@ -154,6 +170,8 @@ describe('addresses and defaults', () => {
     expect(sent.path).toBe('/defaults/shipping')
     expect(sent.body).toEqual({ address_id: ADDRESS_ID })
     expect(wrapper.find('[data-testid="callsheet-notice"]').text()).toContain('Default Shipping address set.')
+
+    await expectAccessible(wrapper)
   })
 
   it('offers only the configured purposes an address carries, and clears a default', async () => {
@@ -171,6 +189,8 @@ describe('addresses and defaults', () => {
     await settle()
 
     expect(requests(calls, 'DELETE', '/defaults/{purpose}')[0]!.path).toBe('/defaults/billing')
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -183,6 +203,8 @@ describe('contact points', () => {
     expect(shown.find('[data-testid="callsheet-point-value"]').text()).toBe('m***@example.com')
     expect(shown.find('[data-testid="callsheet-point-masked"]').exists()).toBe(true)
     expect(shown.find('[data-testid="callsheet-point-verified"]').text()).toContain('Verified by link')
+
+    await expectAccessible(wrapper)
   })
 
   it('adds a point through contacts.points.store, with the configured purposes offered', async () => {
@@ -200,6 +222,8 @@ describe('contact points', () => {
     })
     expect(wrapper.find('[data-testid="callsheet-point-purposes"]').text()).toContain('Work')
     expect(wrapper.find('[data-testid="callsheet-point-purposes"]').text()).toContain('Home')
+
+    await expectAccessible(wrapper)
   })
 
   it('removes a point after a confirmation, its button named for the value', async () => {
@@ -213,6 +237,8 @@ describe('contact points', () => {
     await settle()
 
     expect(requests(calls, 'DELETE', '/contact-points/{point}')[0]!.path).toBe(`/contact-points/${POINT_ID}`)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows a 422 under its field', async () => {
@@ -223,6 +249,8 @@ describe('contact points', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="callsheet-point-form"]').text()).toContain('Not a valid email address.')
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -243,6 +271,8 @@ describe('duplicates', () => {
 
     expect(requests(calls, 'POST', '/contacts/merge')[0]!.body).toEqual({ survivor_id: CONTACT_ID, merged_ids: [OTHER_ID] })
     expect(requests(calls, 'GET', '/contacts/{contact}')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('says so when none look alike', async () => {
@@ -250,5 +280,7 @@ describe('duplicates', () => {
     const wrapper = await mountPage()
 
     expect(wrapper.find('[data-testid="callsheet-no-duplicates"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })

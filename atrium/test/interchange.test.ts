@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import InterchangePage from '../src/pages/interchange.vue'
-import { clearAtriumData, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
+import { clearAtriumData, expectAccessible, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { requests, screenPayload } from './data'
 import { UFileUpload, URadioGroup } from '@refactor-circus/atrium/ui'
 
@@ -68,6 +68,8 @@ describe('export', () => {
     await settle()
 
     expect(requests(calls, 'GET', '/contacts/export').at(-1)!.query).toEqual({ format: 'jcard', q: 'acme', owner: 'me' })
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -90,6 +92,8 @@ describe('import', () => {
     expect(region.find('[data-testid="callsheet-import-created"]').text()).toContain('2')
     expect(region.find('[data-testid="callsheet-import-dropped"]').text()).toContain('3')
     expect(region.find('[data-testid="callsheet-import-issues"]').text()).toBe('Card 2, ADR: invalid')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows a 422 on the file field', async () => {
@@ -102,5 +106,7 @@ describe('import', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="callsheet-import"]').text()).toContain('The file must be a vCard.')
+
+    await expectAccessible(wrapper)
   })
 })

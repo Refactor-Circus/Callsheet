@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import ContactsPage from '../src/pages/contacts/index.vue'
 import NewContactPage from '../src/pages/contacts/new.vue'
-import { chooseOption, clearAtriumData, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, selectItems, settle, tableRows, useRouter, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
+import { chooseOption, clearAtriumData, expectAccessible, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, selectItems, settle, tableRows, type PackageCall, type PackageRoutes, useRouter } from '@refactor-circus/atrium/testing'
 import { UPagination } from '@refactor-circus/atrium/ui'
 import { CONTACT_ID, contact, duplicate, organization, page, requests, screenPayload } from './data'
 
@@ -60,6 +60,8 @@ describe('the contacts list', () => {
     expect(rows[0]!.find('[data-testid="callsheet-contact-link"]').attributes('href')).toBe(`/callsheet/contacts/${CONTACT_ID}`)
     expect(rows[1]!.text()).toContain('Organization')
     expect(rows[1]!.find('[data-testid="callsheet-shared-badge"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('links to the new contact form and to import and export', async () => {
@@ -68,6 +70,8 @@ describe('the contacts list', () => {
 
     expect(wrapper.find('[data-testid="callsheet-new-contact"]').attributes('href')).toBe('/callsheet/contacts/new')
     expect(wrapper.find('[data-testid="callsheet-interchange-link"]').attributes('href')).toBe('/callsheet/interchange')
+
+    await expectAccessible(wrapper)
   })
 
   it('sends the search and kind as query parameters and keeps them in the page\'s query', async () => {
@@ -83,6 +87,8 @@ describe('the contacts list', () => {
 
     expect(requests(calls, 'GET', '/contacts').at(-1)!.query).toEqual({ per_page: '25', q: 'grace', kind: 'person' })
     expect(useRouter().currentRoute.value.query).toEqual({ q: 'grace', kind: 'person' })
+
+    await expectAccessible(wrapper)
   })
 
   it('opens filtered from the page\'s query', async () => {
@@ -103,6 +109,8 @@ describe('the contacts list', () => {
     await settle()
 
     expect(requests(calls, 'GET', '/contacts').at(-1)!.query).toEqual({ per_page: '25', page: '2' })
+
+    await expectAccessible(wrapper)
   })
 
   it('says so when nothing matches, and offers a retry when the load fails', async () => {
@@ -120,6 +128,8 @@ describe('the contacts list', () => {
 
     expect(wrapper.find('[data-testid="callsheet-contacts-table"]').exists()).toBe(false)
     expect(wrapper.text()).toMatch(/access/i)
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -144,6 +154,8 @@ describe('the new contact form', () => {
     const body = requests(calls, 'POST', '/contacts')[0]!.body as Record<string, unknown>
     expect(body).toMatchObject({ kind: 'person', given_name: 'Grace', family_name: 'Hopper', full_name: null, organization: null })
     expect(useRouter().currentRoute.value.path).toBe(`/callsheet/contacts/${CONTACT_ID}`)
+
+    await expectAccessible(wrapper)
   })
 
   it('lists possible duplicates before moving on', async () => {
@@ -158,6 +170,8 @@ describe('the new contact form', () => {
     expect(listed[0]!.text()).toContain('G. Hopper')
     expect(listed[0]!.text()).toContain('82% alike')
     expect(wrapper.find('[data-testid="callsheet-open-created"]').attributes('href')).toBe(`/callsheet/contacts/${CONTACT_ID}`)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows a 422 under its field', async () => {
@@ -169,6 +183,8 @@ describe('the new contact form', () => {
 
     expect(wrapper.text()).toContain('A contact needs a name.')
     expect(wrapper.find('[data-testid="callsheet-created"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('labels every field', async () => {
@@ -178,5 +194,7 @@ describe('the new contact form', () => {
     for (const label of ['Kind', 'Full name', 'Given name', 'Family name', 'Organization', 'Job title']) {
       expect(wrapper.findAll('label').map(node => node.text())).toContain(label)
     }
+
+    await expectAccessible(wrapper)
   })
 })

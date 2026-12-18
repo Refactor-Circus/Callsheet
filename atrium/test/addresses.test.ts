@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import AddressesPage from '../src/pages/addresses/index.vue'
-import { chooseOption, clearAtriumData, findInput, mockAtriumApi, mockPackageApi, mountIntegration, resetPackageApis, selectItems, settle, tableRows, useRouter, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
+import { chooseOption, clearAtriumData, expectAccessible, findInput, mockAtriumApi, mockPackageApi, mountIntegration, resetPackageApis, selectItems, settle, tableRows, type PackageCall, type PackageRoutes, useRouter } from '@refactor-circus/atrium/testing'
 import { ADDRESS_ID, address, onFile, page, requests, screenPayload } from './data'
 
 /*
@@ -54,6 +54,8 @@ describe('the addresses list', () => {
     expect(rows[0]!.find('[data-testid="callsheet-attention-badge"]').exists()).toBe(true)
     expect(rows[0]!.findAll('td').map(cell => cell.text())[1]).toBe('US')
     expect(wrapper.find('[data-testid="callsheet-on-file"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('lists the addresses on file elsewhere apart, labelled read-only', async () => {
@@ -66,6 +68,8 @@ describe('the addresses list', () => {
     expect(card.find('[data-testid="callsheet-on-file-address"]').text()).toContain('9 Erp Way, Boston, MA 02110')
     expect(card.find('[data-testid="callsheet-on-file-address"]').text()).toContain('Shipping')
     expect(card.find('a').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('filters by the configured purposes and the search', async () => {
@@ -80,5 +84,7 @@ describe('the addresses list', () => {
     await settle()
 
     expect(requests(calls, 'GET', '/addresses').at(-1)!.query).toEqual({ per_page: '25', q: 'main', purpose: 'returns' })
+
+    await expectAccessible(wrapper)
   })
 })

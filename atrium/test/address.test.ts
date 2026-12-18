@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import AddressPage from '../src/pages/addresses/[address].vue'
 import NewAddressPage from '../src/pages/contacts/[contact]/addresses/new.vue'
-import { chooseOption, clearAtriumData, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, selectItems, settle, useRouter, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
+import { chooseOption, clearAtriumData, expectAccessible, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, selectItems, settle, type PackageCall, type PackageRoutes, useRouter } from '@refactor-circus/atrium/testing'
 import { ADDRESS_ID, CONTACT_ID, address, countries, jpFormat, requests, screenPayload, usFormat } from './data'
 
 /*
@@ -59,6 +59,8 @@ describe('the new address form', () => {
     expect(selectItems(wrapper, 'callsheet-address-country').map(item => item.label)).toEqual(['Japan', 'United States'])
     expect(wrapper.find('[data-testid="callsheet-address-fields"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="callsheet-required-note"]').text()).toBe('Fields marked * are required.')
+
+    await expectAccessible(wrapper)
   })
 
   it('renders the chosen country\'s fields, labelled and required as its format says', async () => {
@@ -79,6 +81,8 @@ describe('the new address form', () => {
 
     expect(fieldLabels(wrapper)).toContain('Prefecture')
     expect(findInput(wrapper, 'callsheet-address-locality').attributes('required')).toBeUndefined()
+
+    await expectAccessible(wrapper)
   })
 
   it('adds the address through contacts.addresses.store and returns to the contact', async () => {
@@ -108,6 +112,8 @@ describe('the new address form', () => {
       is_residential: false
     })
     expect(useRouter().currentRoute.value.path).toBe(`/callsheet/contacts/${CONTACT_ID}`)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows a 422 under its field', async () => {
@@ -120,6 +126,8 @@ describe('the new address form', () => {
     await settle()
 
     expect(wrapper.find('[data-field="postal_code"]').text()).toContain('The ZIP code is not valid for United States.')
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -144,6 +152,8 @@ describe('the address screen', () => {
 
     expect(requests(calls, 'PATCH', '/addresses/{address}')[0]!.body).toMatchObject({ address_line1: '1 Main St', address_line2: 'Floor 2', purposes: ['shipping'], label: 'Office' })
     expect(wrapper.find('[data-testid="callsheet-notice"]').text()).toBe('Address saved.')
+
+    await expectAccessible(wrapper)
   })
 
   it('verifies through addresses.verify, and says so when no verifier is configured', async () => {
@@ -155,6 +165,8 @@ describe('the address screen', () => {
 
     expect(requests(calls, 'POST', '/addresses/{address}/verify')).toHaveLength(1)
     expect(wrapper.find('[role="alert"]').text()).toContain('No address verifier is configured.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows a suggestion and applies it', async () => {
@@ -169,6 +181,8 @@ describe('the address screen', () => {
     await settle()
 
     expect(requests(calls, 'POST', '/addresses/{address}/apply-suggestion')).toHaveLength(1)
+
+    await expectAccessible(wrapper)
   })
 
   it('lists validation issues kept from an import', async () => {
@@ -176,6 +190,8 @@ describe('the address screen', () => {
     const wrapper = await mountPage()
 
     expect(wrapper.find('[data-testid="callsheet-validation-issues"]').text()).toContain('postal_code: invalid')
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes after a confirmation and returns to the contact', async () => {
@@ -187,5 +203,7 @@ describe('the address screen', () => {
 
     expect(requests(calls, 'DELETE', '/addresses/{address}')).toHaveLength(1)
     expect(useRouter().currentRoute.value.path).toBe(`/callsheet/contacts/${CONTACT_ID}`)
+
+    await expectAccessible(wrapper)
   })
 })

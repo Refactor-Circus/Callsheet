@@ -111,7 +111,13 @@ async function importContacts(): Promise<void> {
             :label="t('callsheet.interchange.drop')"
             class="w-full"
             data-testid="callsheet-import-file"
-          />
+          >
+            <!-- A vCard has no picture: the default leading <img> would show a
+                 broken preview of the text file, with no text alternative. -->
+            <template #file-leading="{ ui }">
+              <UAvatar icon="i-lucide-contact" :class="ui.fileLeadingAvatar()" />
+            </template>
+          </UFileUpload>
         </UFormField>
         <UButton type="submit" icon="i-lucide-upload" :label="t('callsheet.interchange.upload')" :loading="importing.busy.value" :disabled="file === null" class="self-start" data-testid="callsheet-import-submit" />
       </UForm>

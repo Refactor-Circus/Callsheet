@@ -7,13 +7,13 @@ import NewAddressPage from '../src/pages/contacts/[contact]/addresses/new.vue'
 import ContactsPage from '../src/pages/contacts/index.vue'
 import NewContactPage from '../src/pages/contacts/new.vue'
 import InterchangePage from '../src/pages/interchange.vue'
-import { chooseOption, clearAtriumData, mockAtriumApi, mockPackageApi, mountIntegration, resetPackageApis, settle } from '@refactor-circus/atrium/testing'
+import { chooseOption, clearAtriumData, expectAccessible, mockAtriumApi, mockPackageApi, mountIntegration, resetPackageApis, settle } from '@refactor-circus/atrium/testing'
 import { ADDRESS_ID, CONTACT_ID, address, contact, countries, duplicate, onFile, organization, page, screenPayload, usFormat } from './data'
 
 /*
- * WCAG 2.2 AA on every Callsheet page (AC 23): each form control has a
- * label (1.3.1, 3.3.2, 4.1.2); each icon-only button or link has an
- * accessible name (4.1.2); required fields are marked and said to be
+ * WCAG 2.2 AA on every Callsheet page (AC 23): axe-core passes
+ * (expectAccessible: labels, names, ARIA and the rest of its WCAG rules);
+ * and what axe cannot judge: required fields are marked and said to be
  * (3.3.2); status badges carry text, not colour alone (1.4.1); and results
  * and errors are announced through `role="status"` / `role="alert"` regions
  * (4.1.3).
@@ -44,55 +44,6 @@ afterEach(() => {
   resetPackageApis()
 })
 
-/**
- * The name assistive technology reads for `element`, from the sources these
- * pages use. A mounted page is not attached to the document, so ids are
- * looked up from the page's own root.
- */
-function accessibleName(element: Element): string {
-  const root = element.getRootNode() as ParentNode
-  const byId = (id: string): Element | null => root.querySelector(`[id="${CSS.escape(id)}"]`)
-  const labelledBy = element.getAttribute('aria-labelledby')
-
-  if (labelledBy) {
-    return labelledBy.split(' ').map(id => byId(id)?.textContent ?? '').join(' ').trim()
-  }
-
-  const label = element.getAttribute('aria-label')
-
-  if (label) {
-    return label.trim()
-  }
-
-  if (element.id) {
-    const forLabel = [...root.querySelectorAll('label')].find(candidate => candidate.htmlFor === element.id)
-
-    if (forLabel) {
-      return (forLabel.textContent ?? '').trim()
-    }
-  }
-
-  const wrapping = element.closest('label')
-
-  if (wrapping) {
-    return (wrapping.textContent ?? '').trim()
-  }
-
-  // Nuxt UI's radio group puts a <fieldset> and its <legend> inside the group.
-  const legend = element.querySelector(':scope > fieldset > legend') ?? element.closest('fieldset')?.querySelector('legend')
-
-  if (element.matches('[role="radiogroup"]') && legend) {
-    return (legend.textContent ?? '').trim()
-  }
-
-  return ''
-}
-
-// Reka UI's `data-hidden` inputs (VisuallyHidden, feature "fully-hidden")
-// mirror a control's value for native form submission, out of the tab order;
-// the visible control they mirror is checked instead.
-const CONTROLS = 'input:not([type="hidden"]):not([data-hidden]), textarea, [role="combobox"], [role="checkbox"], [role="radio"], [role="radiogroup"]'
-
 const pages: [string, unknown, string, (wrapper: VueWrapper) => Promise<void>][] = [
   ['contacts', ContactsPage, '/callsheet/contacts', async () => undefined],
   ['new contact', NewContactPage, '/callsheet/contacts/new', async () => undefined],
@@ -115,25 +66,10 @@ async function mountPage(component: unknown, path: string, prepare: (wrapper: Vu
 }
 
 describe.each(pages)('the %s page', (_, component, path, prepare) => {
-  it('labels every form control', async () => {
+  it('passes axe at WCAG 2.2 AA: labelled controls, named buttons and links, valid ARIA', async () => {
     const wrapper = await mountPage(component, path, prepare)
 
-    const unlabelled = [...wrapper.element.querySelectorAll(CONTROLS)]
-      .filter(control => accessibleName(control) === '')
-      .map(control => control.outerHTML.slice(0, 160))
-
-    expect(unlabelled).toEqual([])
-  })
-
-  it('names every icon-only button and link', async () => {
-    const wrapper = await mountPage(component, path, prepare)
-
-    const unnamed = [...wrapper.element.querySelectorAll('button, a')]
-      .filter(control => !control.matches('[role="checkbox"], [role="radio"], [role="combobox"]'))
-      .filter(control => (control.textContent ?? '').trim() === '' && accessibleName(control) === '')
-      .map(control => control.outerHTML.slice(0, 160))
-
-    expect(unnamed).toEqual([])
+    await expectAccessible(wrapper)
   })
 
   it('gives every verification and attention badge its meaning in text', async () => {
