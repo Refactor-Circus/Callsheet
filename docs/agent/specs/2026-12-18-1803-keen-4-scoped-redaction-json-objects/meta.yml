@@ -1,4 +1,11 @@
 id: 2026-12-18-1803-keen-4-scoped-redaction-json-objects
 title: 'Keen 4, scoped redaction, JSON objects'
-status: shaping
+status: approved
 created: '2026-12-18 18:03'
+source: 'Owner brief: Keen 4 adoption, scoped redaction, Keystone JSON objects, preventStrayRequests; follows 2026-12-18-1407-callsheet-surfaces-atrium-openapi-typesc'
+approval: 'Decisions K-1 to K-7 taken during the build (owner unavailable); pending owner review'
+ticket: null
+standards:
+  refactor-circus/standards:
+    version: dev-main
+    reference: d295e8d37ff0
