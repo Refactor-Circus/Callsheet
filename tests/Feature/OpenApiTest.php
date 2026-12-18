@@ -459,11 +459,11 @@ it('generates the schema from every documented path', function (): void {
     }
 });
 
-it('publishes @refactor-circus/callsheet-client 1.0.0 as an esm package built into dist', function (): void {
+it('publishes @refactor-circus/callsheet-client 0.1.0 as an esm package built into dist', function (): void {
     $manifest = callsheetJsonFile('client/package.json');
 
     expect($manifest['name'])->toBe('@refactor-circus/callsheet-client')
-        ->and($manifest['version'])->toBe('1.0.0')
+        ->and($manifest['version'])->toBe('0.1.0')
         ->and($manifest['type'])->toBe('module')
         ->and($manifest['types'])->toBe('./dist/index.d.ts')
         ->and($manifest['exports'])->toBe([

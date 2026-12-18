@@ -133,14 +133,14 @@ it('ships dist/atrium and leaves the module\'s sources out of the Composer dist'
         ->and($attributes)->not->toMatch('#^/dist\S*\s+export-ignore#m');
 });
 
-it('pins the Atrium SDK as a development dependency of the module only, with nothing it brings itself', function (): void {
+it('pins the Atrium SDK (a released commit, or the unpushed Atrium worktree before release) as a development dependency of the module only, with nothing it brings itself', function (): void {
     /** @var array{name: string, private: bool, devDependencies: array<string, string>, dependencies?: array<string, string>} $package */
     $package = json_decode((string) file_get_contents(atriumModulePath('atrium/package.json')), true, flags: JSON_THROW_ON_ERROR);
 
     expect($package['name'])->toBe('@refactor-circus/callsheet-atrium')
         ->and($package['private'])->toBeTrue()
         ->and($package)->not->toHaveKey('dependencies')
-        ->and($package['devDependencies']['@refactor-circus/atrium'])->toBe('github:refactor-circus/atrium#71c347dd9be4c39da38fa43f0fdec7f84e96ea76&path:ui/sdk')
+        ->and($package['devDependencies']['@refactor-circus/atrium'])->toMatch('~^(github:refactor-circus/atrium#[0-9a-f]{40}&path:ui/sdk|file:\.\./\.\./Atrium--[^/]+/ui/sdk)$~')
         ->and($package['devDependencies'])->not->toHaveKeys(['@types/sortablejs', 'unplugin-vue-components'])
         ->and(atriumModulePath('atrium/pnpm-lock.yaml'))->toBeFile();
 });
