@@ -9,6 +9,11 @@ use RefactorCircus\Callsheet\Domains\Contact\Http\Requests\ShowSelfRequest;
 
 final class SelfController
 {
+    /**
+     * Show the user's own card.
+     *
+     * Created on first use.
+     */
     public function show(ShowSelfRequest $request): JsonResponse
     {
         return $request->persist();

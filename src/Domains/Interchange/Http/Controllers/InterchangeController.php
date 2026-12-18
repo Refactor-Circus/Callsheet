@@ -11,11 +11,23 @@ use RefactorCircus\Callsheet\Domains\Interchange\Http\Requests\ImportVCardReques
 
 final class InterchangeController
 {
+    /**
+     * Export contacts.
+     *
+     * As vCard 4.0 (`text/vcard`, the default) or jCard
+     * (`application/vcard+json`, `format=jcard`).
+     */
     public function export(ExportContactsRequest $request): Response
     {
         return $request->persist();
     }
 
+    /**
+     * Import contacts from a vCard or jCard file.
+     *
+     * A multipart upload. Answers what was created, updated and skipped, and
+     * each issue found.
+     */
     public function import(ImportVCardRequest $request): JsonResponse
     {
         return $request->persist();
