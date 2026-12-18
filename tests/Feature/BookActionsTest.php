@@ -218,3 +218,65 @@ it('counts what the user may view', function (): void {
 
     expect($stats)->toMatchArray(['contacts' => 1, 'addresses' => 1, 'addresses_by_country' => ['US' => 1], 'addresses_by_verification' => ['none' => 1]]);
 });
+
+it('counts contacts by scope, most first, with unshared contacts under a null scope', function (): void {
+    authorizationOn();
+    $user = user();
+    $team = team(null, 'Team', $user);
+    contact($user);
+    contact($user, [], $team);
+    contact($user, ['given_name' => 'Ada'], $team);
+    contact(user('Other'));
+
+    $stats = app(ShowStatsAction::class)->execute($user)->toArray();
+
+    expect($stats['contacts_by_scope'])->toBe([
+        ['scope_type' => $team->getMorphClass(), 'scope_id' => (string) $team->getKey(), 'count' => 2],
+        ['scope_type' => null, 'scope_id' => null, 'count' => 1],
+    ]);
+});
+
+it('lists the five contacts changed most recently', function (): void {
+    authorizationOn();
+    $user = user();
+
+    foreach (range(1, 6) as $day) {
+        $this->travelTo(now()->setDate(2026, 12, $day));
+        contact($user, ['full_name' => "Contact {$day}", 'kind' => 'person']);
+    }
+
+    contact(user('Other'), ['full_name' => 'Not mine']);
+
+    $recent = app(ShowStatsAction::class)->execute($user)->toArray()['recent_contacts'];
+
+    expect(array_column($recent, 'display_name'))->toBe(['Contact 6', 'Contact 5', 'Contact 4', 'Contact 3', 'Contact 2'])
+        ->and(array_keys($recent[0]))->toBe(['id', 'display_name', 'kind', 'updated_at'])
+        ->and($recent[0]['kind'])->toBe('person')
+        ->and($recent[0]['updated_at'])->toStartWith('2026-12-06');
+});
+
+it('counts and lists the addresses that need attention', function (): void {
+    authorizationOn();
+    $user = user();
+    $grace = contact($user, ['full_name' => 'Grace Hopper']);
+    address($grace);
+    $issues = address($grace, usAddress(['address_line1' => '2 Main St']));
+    $issues->forceFill(['validation_issues' => [['code' => 'postal_code.invalid', 'field' => 'postal_code']]])->save();
+    $unverifiable = address($grace, usAddress(['address_line1' => '3 Main St']));
+    $unverifiable->forceFill(['verification_status' => VerificationStatus::Unverifiable])->save();
+    $other = address(contact(user('Other')));
+    $other->forceFill(['verification_status' => VerificationStatus::Unverifiable])->save();
+
+    $stats = app(ShowStatsAction::class)->execute($user)->toArray();
+
+    expect($stats['addresses_needing_attention'])->toBe(2)
+        ->and(array_column($stats['attention_addresses'], 'id'))->toEqualCanonicalizing([$issues->id, $unverifiable->id])
+        ->and(collect($stats['attention_addresses'])->firstWhere('id', $issues->id))->toBe([
+            'id' => $issues->id,
+            'contact_id' => $grace->id,
+            'contact_name' => 'Grace Hopper',
+            'country_code' => 'US',
+            'reasons' => ['validation_issues'],
+        ])
+        ->and(collect($stats['attention_addresses'])->firstWhere('id', $unverifiable->id)['reasons'])->toBe(['unverifiable']);
+});

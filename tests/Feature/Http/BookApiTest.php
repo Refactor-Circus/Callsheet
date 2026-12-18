@@ -92,5 +92,6 @@ it('shows stats to those granted them', function (): void {
 
     FakePermissions::install()->grant($user, 'callsheet.stats.view');
 
-    $this->getJson(route('callsheet.stats.show'))->assertOk()->assertJsonPath('data.contacts', 1);
+    $this->getJson(route('callsheet.stats.show'))->assertOk()->assertJsonPath('data.contacts', 1)
+        ->assertJsonStructure(['data' => ['contacts_by_scope' => [['scope_type', 'scope_id', 'count']], 'recent_contacts' => [['id', 'display_name', 'kind', 'updated_at']], 'addresses_needing_attention', 'attention_addresses']]);
 });
