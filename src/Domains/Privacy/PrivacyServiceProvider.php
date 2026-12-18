@@ -13,6 +13,8 @@ final class PrivacyServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        $this->loadApiRoutesFrom(__DIR__.'/routes.php');
+
         if ($this->app->runningInConsole()) {
             $this->commands([PruneCallsheetCommand::class, EraseOwnerCommand::class, AuditAddressesCommand::class]);
         }

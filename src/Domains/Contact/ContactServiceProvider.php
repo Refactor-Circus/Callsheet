@@ -13,4 +13,9 @@ final class ContactServiceProvider extends ServiceProvider
     {
         $this->app->singleton(SelfCards::class);
     }
+
+    public function boot(): void
+    {
+        $this->loadApiRoutesFrom(__DIR__.'/routes.php');
+    }
 }

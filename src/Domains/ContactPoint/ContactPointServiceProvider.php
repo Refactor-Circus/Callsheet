@@ -14,4 +14,9 @@ final class ContactPointServiceProvider extends ServiceProvider
     {
         $this->app->singleton(PhoneNumbers::class, LibPhoneNumbers::class);
     }
+
+    public function boot(): void
+    {
+        $this->loadApiRoutesFrom(__DIR__.'/routes.php');
+    }
 }

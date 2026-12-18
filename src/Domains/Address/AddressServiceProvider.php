@@ -23,6 +23,8 @@ final class AddressServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        $this->loadApiRoutesFrom(__DIR__.'/routes.php');
+
         Event::listen(AddressCreatedActionEvent::class, VerifyChangedAddress::class);
         Event::listen(AddressUpdatedActionEvent::class, VerifyChangedAddress::class);
     }

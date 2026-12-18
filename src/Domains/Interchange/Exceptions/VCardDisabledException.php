@@ -11,7 +11,7 @@ use RefactorCircus\Callsheet\Exceptions\CallsheetException;
  */
 final class VCardDisabledException extends CallsheetException
 {
-    protected int $status = 403;
+    protected int $status = 404;
 
     public static function make(): self
     {

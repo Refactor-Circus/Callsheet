@@ -20,4 +20,9 @@ final class BookServiceProvider extends ServiceProvider
         $this->app->scopedIf(AddressOnFileProvider::class, NoAddressOnFile::class);
         $this->app->scoped(Visibility::class);
     }
+
+    public function boot(): void
+    {
+        $this->loadApiRoutesFrom(__DIR__.'/routes.php');
+    }
 }

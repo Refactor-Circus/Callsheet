@@ -12,8 +12,8 @@ use RefactorCircus\Keystone\Support\ServiceProvider;
  */
 final class InterchangeServiceProvider extends ServiceProvider
 {
-    public function register(): void
+    public function boot(): void
     {
-        //
+        $this->loadApiRoutesFrom(__DIR__.'/routes.php');
     }
 }

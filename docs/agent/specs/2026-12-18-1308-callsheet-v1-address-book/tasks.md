@@ -52,9 +52,9 @@ depends on: 2, 3, 4, 5
 files: src/Domains/*/Http/*, src/Domains/*/routes.php, src/Http/*, tests/Feature/Http/*
 criteria: 28, 29, 30, 31, 32, 33, 34
 
-- [ ] 6.1 Write HTTP tests: status codes, validation keys, 401/403/404, ordering, meta.on_file, lookup rows, countries, check/verify, vCard media types
-- [ ] 6.2 Implement requests, controllers and routes
-- [ ] 6.3 Run composer test:unit; all green
+- [x] 6.1 Write HTTP tests: status codes, validation keys, 401/403/404, ordering, meta.on_file, lookup rows, countries, check/verify, vCard media types
+- [x] 6.2 Implement requests, controllers and routes
+- [x] 6.3 Run composer test:unit; all green
 
 ## Group 7: MCP server
 depends on: 6

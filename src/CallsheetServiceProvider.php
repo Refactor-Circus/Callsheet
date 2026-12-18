@@ -8,6 +8,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use RefactorCircus\Callsheet\Domains\DomainServiceProvider;
+use RefactorCircus\Callsheet\Mcp\CallsheetServer;
 use RefactorCircus\Callsheet\Support\Authorization\CallsheetAbilities;
 use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Authorization\Abilities;
@@ -26,6 +27,7 @@ class CallsheetServiceProvider extends PackageServiceProvider
     {
         return Package::make('callsheet', __NAMESPACE__)
             ->label('Callsheet')
+            ->server(CallsheetServer::class)
             ->authorization();
     }
 
