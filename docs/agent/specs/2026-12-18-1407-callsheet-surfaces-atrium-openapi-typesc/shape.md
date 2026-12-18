@@ -50,4 +50,4 @@ The owner was not available; each choice below follows the suite's existing pack
 | testing/arch-tests | `src/` still names no Atrium class; the module is JavaScript only. |
 | architecture/dependencies | Core never imports integrations: Atrium is reached through `extra.atrium` and a JS module, no PHP reference. |
 
-Standards retrospective: see the end of the build (verification).
+Standards retrospective: no changes (see verification.md).
