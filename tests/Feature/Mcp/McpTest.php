@@ -10,6 +10,7 @@ use RefactorCircus\Callsheet\Domains\Address\Mcp\Tools\CreateAddressTool;
 use RefactorCircus\Callsheet\Domains\Address\Mcp\Tools\ListAddressesTool;
 use RefactorCircus\Callsheet\Domains\Address\Mcp\Tools\ShowCountryTool;
 use RefactorCircus\Callsheet\Domains\Address\Mcp\Tools\VerifyAddressTool;
+use RefactorCircus\Callsheet\Domains\Book\Mcp\Tools\CallsheetStatsTool;
 use RefactorCircus\Callsheet\Domains\Book\Mcp\Tools\LookupContactsTool;
 use RefactorCircus\Callsheet\Domains\Book\Mcp\Tools\ResolveAddressTool;
 use RefactorCircus\Callsheet\Domains\Book\Mcp\Tools\SetDefaultAddressTool;
@@ -146,4 +147,19 @@ it('verifies with a driver', function (): void {
     $address = address(contact($user));
 
     mcpToolAs($user, VerifyAddressTool::class, ['address_id' => $address->id])->assertOk();
+});
+
+it('answers the stats the Atrium widgets read', function (): void {
+    $user = user();
+    contact($user, ['full_name' => 'Grace Hopper']);
+    FakePermissions::install()->grant($user, 'callsheet.stats.view');
+
+    mcpToolAs($user, CallsheetStatsTool::class)
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+            ->where('data.contacts_by_scope.0.count', 1)
+            ->where('data.recent_contacts.0.display_name', 'Grace Hopper')
+            ->where('data.addresses_needing_attention', 0)
+            ->where('data.attention_addresses', [])
+            ->etc());
 });

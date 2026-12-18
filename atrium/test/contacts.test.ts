@@ -62,6 +62,14 @@ describe('the contacts list', () => {
     expect(rows[1]!.find('[data-testid="callsheet-shared-badge"]').exists()).toBe(true)
   })
 
+  it('links to the new contact form and to import and export', async () => {
+    callsheet()
+    const wrapper = await mountList()
+
+    expect(wrapper.find('[data-testid="callsheet-new-contact"]').attributes('href')).toBe('/callsheet/contacts/new')
+    expect(wrapper.find('[data-testid="callsheet-interchange-link"]').attributes('href')).toBe('/callsheet/interchange')
+  })
+
   it('sends the search and kind as query parameters and keeps them in the page\'s query', async () => {
     const calls = callsheet()
     const wrapper = await mountList()
