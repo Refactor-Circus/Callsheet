@@ -12,44 +12,217 @@
 
 Address book for Laravel: contacts, international postal addresses and contact points, with vCard interchange, duplicates and privacy tooling
 
-## Installation
+Callsheet is a Laravel address book: contacts (people and organizations) with postal addresses in any country, and phones, emails, URLs and handles. Each owner (a user) keeps a private book and can share contacts with a scope such as a team. Addresses are validated and formatted per country from CLDR and Google's address metadata, phones are stored as E.164, and every write goes through one action that the PHP API, the JSON API and the MCP server share.
 
-You can install the package via Composer:
+- **International addresses:** per-country required fields, subdivisions (states, prefectures, provinces with their ISO 3166-2 codes), postal code patterns and postal labels.
+- **Contact points:** phones parsed and stored as E.164 with their type, emails normalised (IDNA), URLs and handles, one primary per kind and purpose.
+- **Default addresses and resolution:** a default per purpose (shipping, billing...) per owner or scope, and a flat, versioned snapshot to copy onto an order.
+- **Sharing:** contacts shared with a scope are readable by its members and copied before they are changed.
+- **Duplicates and merge**, **vCard 3.0/4.0 import and vCard 4.0 / jCard export**, **privacy tooling** (subject export, erasure, retention) and **advisory verification** through a driver you choose.
+
+## API + MCP
+
+Every use case is an action in `src/Domains/*/Actions`. The JSON API (`/callsheet/...`) and the MCP server (`callsheet`) call the same actions with the same Data objects, answer in the same shape, and are checked for parity in the test suite.
+
+## Installation
 
 ```bash
 composer require refactor-circus/callsheet
-```
-
-You may publish all of the package's resources at once:
-
-```bash
-php artisan vendor:publish --tag="callsheet"
-```
-
-Or, you may publish each resource individually:
-
-### Publishing the Configuration File
-
-```bash
 php artisan vendor:publish --tag="callsheet-config"
-```
-
-### Publishing and Running the Migrations
-
-```bash
 php artisan vendor:publish --tag="callsheet-migrations"
 php artisan migrate
 ```
 
-### Publishing the Translations
+Publish the translations with `--tag="callsheet-lang"`, or everything at once with `--tag="callsheet"`.
 
-```bash
-php artisan vendor:publish --tag="callsheet-lang"
+Callsheet depends on `refactor-circus/keystone` (actions, data, authorization, MCP plumbing) and `refactor-circus/keen` (the audit log), plus `commerceguys/addressing`, `giggsey/libphonenumber-for-php-lite` and `sabre/vobject`, which it reaches only through its own contracts.
+
+### Owners and scopes
+
+Add `HasAddressBook` to the models that own contacts, usually your `User`, and `HasSharedAddressBook` to the models contacts are shared with, such as `Team`:
+
+```php
+use RefactorCircus\Callsheet\Domains\Contact\Concerns\HasAddressBook;
+
+class User extends Authenticatable
+{
+    use HasAddressBook;
+}
 ```
 
-## Usage
+List them in `callsheet.owners` and `callsheet.scopes` under the aliases API callers use (`owner_type: user`, `scope_type: team`). Tell Callsheet which scopes a user belongs to by binding `AddressBookScopes`:
 
-<!-- Add a basic usage example here. -->
+```php
+use RefactorCircus\Callsheet\Domains\Book\Contracts\AddressBookScopes;
+
+$this->app->scoped(AddressBookScopes::class, TeamAddressBookScopes::class);
+```
+
+`scopesFor($user)` answers the scopes whose shared contacts the user sees; `defaultScope($user)` the scope a contact is shared with when a caller asks to share without naming one. With Roster installed, answer `Roster::organization($user)` and `Roster::team($user)`.
+
+### Authentication (Laravel Passport)
+
+The routes use `['api', 'auth:api']` by default (`callsheet.routes.middleware`). Callsheet does not install Passport; any guard that resolves a user works.
+
+## Using the address book
+
+```php
+use RefactorCircus\Callsheet\Domains\Contact\Actions\CreateContactAction;
+use RefactorCircus\Callsheet\Domains\Contact\Data\CreateContactData;
+
+$contact = app(CreateContactAction::class)->execute($user, CreateContactData::from([
+    'given_name' => 'Grace',
+    'family_name' => 'Hopper',
+    'addresses' => [[
+        'country_code' => 'US',
+        'address_line1' => '1600 Amphitheatre Pkwy',
+        'locality' => 'Mountain View',
+        'administrative_area' => 'CA',
+        'postal_code' => '94043',
+        'purposes' => ['shipping'],
+    ]],
+    'contact_points' => [['kind' => 'phone', 'value' => '(650) 253-0000', 'country' => 'US', 'purposes' => ['work']]],
+]));
+```
+
+Every action validates through its Data object (`Data::from()` throws a field-keyed `ValidationException`), writes in one transaction on Callsheet's connection, and fires a starting and a finished event. `$user->selfContact()` (or `Callsheet::selfContact($user)`) returns the owner's own card, created on first use.
+
+## International addresses
+
+Addresses use the generic field set of `commerceguys/addressing`: `country_code` (ISO 3166-1 alpha-2), `administrative_area`, `locality`, `dependent_locality`, `postal_code`, `sorting_code`, `address_line1..3`, `organization`, `recipient` and `locale`. Which fields a country uses and requires, what its subdivision field is called and the postal code pattern come from the country data, so clients build forms from `GET /countries/{code}` (or `show-country`) rather than hard-coding them.
+
+- Subdivisions are stored as the country's code (`CA`, `東京都` or its Latin `Tokyo` with `locale: ja-Latn`), and answered with `iso_3166_2` (`US-CA`, `JP-13`).
+- A field the country does not use is rejected (`validation.unused_fields: reject`) or dropped (`drop`).
+- `callsheet.countries.allowed` limits the countries accepted.
+- `Callsheet::format($fields)` and every address resource answer a single line, lines and the postal label, uppercased where the country's post wants it.
+- `AddressReadiness` checks an address is complete for a purpose (`readiness.purposes.shipping.require`), for checkout.
+
+Read [docs/addresses-and-countries.md](docs/addresses-and-countries.md) for the details and for swapping the country data.
+
+## Contact points
+
+Phones are parsed with the contact's country (or `contact_points.phone.default_region`), stored as E.164 with their number type, and compared by that value; emails are lower-cased and their domain IDNA-encoded; URLs keep only http(s). Adding a point the contact already has returns the existing one. A shared contact's values are masked (`m***@example.com`, `+1 ••• ••• 0123`) for viewers who may not edit it. See [docs/contact-points.md](docs/contact-points.md).
+
+## Default addresses and resolution
+
+An owner, or a scope, keeps one default address per purpose (`PUT /defaults/{purpose}`). `ResolveAddressAction` picks the address to use for a purpose: the one asked for (if the user may see it), else the user's default, else the scope's, else a read-only address on file elsewhere from an `AddressOnFileProvider` you bind (an ERP, for example). It answers a flat `AddressSnapshotData` (`v: 1`, with the formatted label) to copy onto an order, and stamps the contact's `last_used_at`.
+
+With Polycart, keep `{address_id}` in cart `meta.callsheet.{purpose}`; at checkout resolve it, call `AddressReadiness::assertReady($resolved, $purpose)` and freeze `AddressSnapshotData::fromResolved($resolved)` onto the order. Listen for `ContactsMergedActionEvent` to repoint carts at the survivor's addresses.
+
+## Verification (what is, and isn't, the address book's job)
+
+Callsheet validates addresses against country rules itself. Checking that an address exists, or geocoding it, is a provider's job: set `verification.driver` to a class implementing `AddressVerifier` and `verification.mode` to `after_commit` (a queued job after each write) or `inline`. Results are advisory: they are stored with their provider and never block or change a write; `apply-address-suggestion` adopts a suggested correction. With no driver, `POST /addresses/{address}/verify` answers 409. Callsheet ships only the null driver; see [docs/verification-drivers.md](docs/verification-drivers.md) for writing one and for provider terms.
+
+Contact-point verification is recorded, not performed: `RecordContactPointVerificationAction` is the only writer of `verified_at` and `verification_source`. To mirror Guardian, listen for its verified-destination confirmation and call that action with `source: 'guardian'` on the self card's matching point; Guardian stays authoritative for approval destinations, so bind its `ApprovalDestinations` to read nothing from the address book, or, if you choose, a verified self-card point.
+
+## Teams, organizations and sharing
+
+A contact belongs to its owner's book. Giving it a `scope_type` and `scope_id` shares it with that scope's members, who can read it and copy it (`POST /contacts/{contact}/copy`) into their own book; changing it answers 403 with "copy it to your own address book" unless `sharing.members_can_edit` is on. A contact in a book the user cannot see answers 404. See [docs/sharing-and-visibility.md](docs/sharing-and-visibility.md).
+
+## Duplicates
+
+Creating a contact never merges it, but answers `possible_duplicates` (`duplicates.on_create: suggest`). `GET /contacts/duplicates` scores pairs on name (or organization), email, phone and address; `POST /contacts/merge` moves addresses and contact points onto the survivor (identical ones collapse, verified data wins), repoints defaults and answers an id map.
+
+## vCard
+
+`GET /contacts/export` answers vCard 4.0 (`text/vcard`) or jCard (`format=jcard`, `application/vcard+json`); `GET /contacts/{contact}` with `Accept: text/vcard` answers one card. `POST /contacts/import` reads a vCard 3.0 or 4.0 file (up to `vcard.max_cards` cards and `vcard.max_bytes`), keyed by each card's UID so importing twice changes nothing, and counts the properties it does not keep. See [docs/importing.md](docs/importing.md) for vCard and for `ImportContactAction`, which an Impex flow calls row by row:
+
+```php
+Flow::batch($rows)->using(ImportContactAction::class);
+```
+
+## Privacy
+
+- `GET /self/export` (`export-my-data`) answers everything the book holds about the user, as JSON and vCard.
+- `EraseOwnerDataAction` and `php artisan callsheet:erase-owner {type} {id}` erase an owner's data in one transaction; call it from account deletion.
+- `POST /privacy/erase-matching` erases, in the books named, the contacts carrying a data subject's email or phone; it needs `callsheet.privacy.erase` in each book and never echoes the identifier.
+- `php artisan callsheet:prune` deletes contacts unused for `retention.contacts_inactive_days` and clears verification results past their retention.
+- `callsheet.fields.note` is off by default, and the audit log never records names, addresses or contact values while `audit.pii` is `redact`.
+
+See [docs/privacy.md](docs/privacy.md).
+
+## JSON API
+
+All routes sit under `callsheet.routes.prefix` (`/callsheet`) with names `callsheet.*`; set `callsheet.routes.enabled` to false to drop them.
+
+| Method | Path | Does |
+|---|---|---|
+| GET, POST | `/contacts` | List (`q`, `kind`, `owner=me`, `scope_type`+`scope_id`, paginated) or create |
+| GET, PATCH, DELETE | `/contacts/{contact}` | Show (also as vCard), update, delete |
+| POST | `/contacts/{contact}/copy` | Copy into your book |
+| POST | `/contacts/lookup`, `/addresses/lookup` | One row per id: `ok`, `not_found` or `forbidden` |
+| GET | `/contacts/duplicates` | Likely duplicates |
+| POST | `/contacts/merge` | Merge into a survivor |
+| GET, POST | `/contacts/export`, `/contacts/import` | vCard / jCard |
+| GET, POST | `/contacts/{contact}/contact-points` | List, add |
+| PATCH, DELETE | `/contact-points/{point}` | Update, remove |
+| GET | `/addresses` | Addresses you may use (`purpose`, `q`), default first, `meta.on_file` |
+| POST | `/contacts/{contact}/addresses` | Add an address |
+| GET, PATCH, DELETE | `/addresses/{address}` | Show, update, delete |
+| POST | `/addresses/check` | Validate without saving |
+| POST | `/addresses/{address}/verify`, `/apply-suggestion` | Verify now (409 without a driver), adopt the suggestion |
+| GET | `/defaults` | Your defaults (or a holder's) |
+| PUT, DELETE | `/defaults/{purpose}` | Set, clear |
+| GET | `/resolve/{purpose}` | The snapshot to use |
+| GET | `/self`, `/self/export` | Your card, your data |
+| POST | `/privacy/erase-matching` | Erasure by identifier |
+| GET | `/countries`, `/countries/{code}` | Countries, a country's format |
+| GET | `/stats` | Counts (`callsheet.stats.view`) |
+| GET | `/history` | The audit log (Keen) |
+
+### Authorization
+
+With `callsheet.authorization.enabled` on (the default) a guest gets 401, a record in another book 404, and a refused change 403. Policies live in `callsheet.policies` and can be swapped. Own-book use needs no ability; these reach further:
+
+| Ability | Allows | Granted to |
+|---|---|---|
+| `callsheet.contacts.view` | View others' contacts in a scope or everywhere | admin |
+| `callsheet.contacts.update` | Edit others' contacts, addresses and contact points | admin |
+| `callsheet.contacts.delete` | Delete others' contacts | admin |
+| `callsheet.defaults.manage` | Set or clear another holder's defaults | admin |
+| `callsheet.contacts.merge` | Merge contacts in a shared book you don't own | admin |
+| `callsheet.privacy.erase` | Erase matching contacts in a book | admin |
+| `callsheet.stats.view` | `GET /stats` | admin, member |
+| `callsheet.audit.view` | The whole history | admin |
+
+## MCP server
+
+`Mcp\CallsheetServer` serves a tool per routed action over the web at `callsheet.mcp.web.route` and locally with `php artisan mcp:start callsheet`: `list-contacts`, `show-contact`, `create-contact`, `update-contact`, `delete-contact`, `copy-contact`, `lookup-contacts`, `find-duplicate-contacts`, `merge-contacts`, `list-addresses`, `show-address`, `lookup-addresses`, `create-address`, `update-address`, `delete-address`, `check-address`, `verify-address` (only while a driver is set), `apply-address-suggestion`, `list-countries`, `show-country`, `list-defaults`, `set-default-address`, `clear-default-address`, `resolve-address`, `list-contact-points`, `add-contact-point`, `update-contact-point`, `remove-contact-point`, `show-self`, `export-my-data`, `export-contacts`, `erase-contacts-matching` and `callsheet-stats`. Keen adds `list-callsheet-history-tool`. Every tool declares its output schema and answers in the JSON API's shape.
+
+## Cortex
+
+With `refactor-circus/cortex` installed, the `cortex` config section lets Cortex pull the server as `callsheet`, with tools named `callsheet__{tool}`.
+
+## Sources and history
+
+Keen records each change with the surface it came through (`web`, `api`, `mcp`, `cortex`, `import`, `cli`, `code`). Records are named without personal data (a contact by its label or kind and short id, an address by label or purpose and country). History is served at `GET /callsheet/history`: one record's history to whoever may view it, the whole log with `callsheet.audit.view`. `audit.enabled: false` keeps Callsheet out of the log.
+
+## Events
+
+Each action fires a `...ingActionEvent` before and a `...edActionEvent` after it commits; each model fires one class per Eloquent hook. See [docs/events.md](docs/events.md).
+
+## Package layout
+
+```
+src/
+  Domains/
+    Contact/       contacts, the self card, sharing
+    Address/       addresses, countries, formatting, verification
+    ContactPoint/  phones, emails, URLs, handles
+    Book/          defaults, resolution, lookups, duplicates, merge, stats
+    Interchange/   vCard / jCard, row import
+    Privacy/       subject export, erasure, retention commands
+  Support/         adapters for the address, phone and vCard libraries
+  Mcp/             the server and shared MCP request
+```
+
+## Testing
+
+```bash
+composer test
+```
+
+runs Pint, PHPStan at level max, type coverage and Pest.
 
 ## Changelog
 

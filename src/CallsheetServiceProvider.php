@@ -7,9 +7,14 @@ namespace RefactorCircus\Callsheet;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use RefactorCircus\Callsheet\Domains\Address\Models\AddressModel;
+use RefactorCircus\Callsheet\Domains\Book\Models\DefaultAddressModel;
+use RefactorCircus\Callsheet\Domains\Contact\Models\ContactModel;
+use RefactorCircus\Callsheet\Domains\ContactPoint\Models\ContactPointModel;
 use RefactorCircus\Callsheet\Domains\DomainServiceProvider;
 use RefactorCircus\Callsheet\Mcp\CallsheetServer;
 use RefactorCircus\Callsheet\Support\Authorization\CallsheetAbilities;
+use RefactorCircus\Keen\Audit\AuditHooks;
 use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Authorization\Abilities;
 use RefactorCircus\Keystone\Authorization\Contracts\Permissions;
@@ -47,6 +52,7 @@ class CallsheetServiceProvider extends PackageServiceProvider
         CallsheetAbilities::define($this->app->make(Abilities::class));
 
         $this->registerHistoryRule();
+        $this->registerAuditHooks();
         $this->registerPolicies();
         $this->registerMcpServer();
         $this->registerNotFoundResponses();
@@ -68,6 +74,45 @@ class CallsheetServiceProvider extends PackageServiceProvider
         $this->publishesMigrations([
             __DIR__.'/../database/migrations' => database_path('migrations'),
         ], ['callsheet', 'callsheet-migrations']);
+    }
+
+    /**
+     * Field names whose values are personal data, kept out of Keen's log
+     * while `callsheet.audit.pii` is `redact` (the default). Keen redacts
+     * by field name across the log, so these hold for every package.
+     *
+     * @var list<string>
+     */
+    public const array REDACTED_FIELDS = [
+        'full_name', 'honorific_prefix', 'given_name', 'additional_name', 'family_name', 'honorific_suffix', 'nickname',
+        'organization', 'organization_unit', 'job_title', 'note',
+        'address_line1', 'address_line2', 'address_line3', 'dependent_locality', 'postal_code', 'sorting_code', 'recipient',
+        'latitude', 'longitude', 'verification_suggestion',
+        'value', 'raw_value', 'comparison_key',
+    ];
+
+    /**
+     * How Keen's audit log names Callsheet's records, without personal
+     * data, and which fields it never records. Only while Callsheet audits,
+     * known once every provider booted.
+     */
+    private function registerAuditHooks(): void
+    {
+        $this->app->booted(function (): void {
+            if (! Keen::audits($this->package())) {
+                return;
+            }
+
+            $hooks = $this->app->make(AuditHooks::class)
+                ->label(ContactModel::class, fn (ContactModel $contact): string => $contact->label ?? $contact->kind->value.' '.substr($contact->id, -6))
+                ->label(AddressModel::class, fn (AddressModel $address): string => ($address->label ?? $address->purposeList()[0] ?? 'address').' ('.$address->country_code.')')
+                ->label(ContactPointModel::class, fn (ContactPointModel $point): string => $point->label ?? $point->kind->value.' '.substr($point->id, -6))
+                ->label(DefaultAddressModel::class, fn (DefaultAddressModel $default): string => $default->purpose.' default');
+
+            if (config('callsheet.audit.pii', 'redact') === 'redact') {
+                $hooks->redact(...self::REDACTED_FIELDS);
+            }
+        });
     }
 
     /**

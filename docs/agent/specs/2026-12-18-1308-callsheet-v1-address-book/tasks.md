@@ -70,9 +70,9 @@ depends on: 7
 files: src/CallsheetServiceProvider.php, tests/Feature/KeenTest.php, README.md, CHANGELOG.md, AGENTS.md, docs/*.md, resources/boost/skills/callsheet-development/SKILL.md
 criteria: 43, 45, 46, 47, 49, 51
 
-- [ ] 8.1 Write the Keen redaction and history tests
-- [ ] 8.2 Register Keen hooks; write README, docs, Boost skill and CHANGELOG
-- [ ] 8.3 Run composer test:unit; all green
+- [x] 8.1 Write the Keen redaction and history tests
+- [x] 8.2 Register Keen hooks; write README, docs, Boost skill and CHANGELOG
+- [x] 8.3 Run composer test:unit; all green
 
 ## Group 9: Architecture and the gate
 depends on: 8
