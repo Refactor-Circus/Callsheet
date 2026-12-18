@@ -125,6 +125,16 @@
                 "Callsheet": "RefactorCircus\\Callsheet\\Facades\\Callsheet"
             }
         },
+        "atrium": {
+            "key": "callsheet",
+            "scripts": [
+                "dist/atrium/atrium.js"
+            ],
+            "styles": [
+                "dist/atrium/atrium.css"
+            ],
+            "integration": "dist/atrium/integration.json"
+        },
         "branch-alias": {
             "dev-main": "1.0.x-dev"
         }
