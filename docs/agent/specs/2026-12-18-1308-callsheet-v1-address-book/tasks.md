@@ -16,9 +16,9 @@ depends on: 1
 files: src/Domains/Contact/{Actions,Data,Events,Resources}/*, src/Domains/Book/{Actions,Data,Events,Resources,Services}/*, tests/Feature/ContactActionsTest.php, tests/Feature/BookActionsTest.php, tests/Unit/DuplicateScoringTest.php
 criteria: 11, 12, 15, 16, 17, 18, 26
 
-- [ ] 2.1 Write tests for create (duplicates suggested), update, delete (defaults cleared), copy, self card, defaults, resolve, lookup, duplicates (never across books) and merge (id map)
-- [ ] 2.2 Implement the actions, Data and event pairs
-- [ ] 2.3 Run composer test:unit; all green
+- [x] 2.1 Write tests for create (duplicates suggested), update, delete (defaults cleared), copy, self card, defaults, resolve, lookup, duplicates (never across books) and merge (id map)
+- [x] 2.2 Implement the actions, Data and event pairs
+- [x] 2.3 Run composer test:unit; all green
 
 ## Group 3: Address actions and services
 depends on: 1
