@@ -140,7 +140,7 @@ arch('every MCP request has a tool on the server')
 
 arch('tables are named through Tables, never as literals')
     ->expect(fn (): array => Arch::literalTableNames(
-        [...array_values(array_filter(sourceFiles(), fn (string $path): bool => ! str_ends_with($path, 'Support/Tables.php'))), ...(array) glob(__DIR__.'/../database/migrations/*.php')],
+        [...array_values(array_filter(sourceFiles(), fn (string $path): bool => ! str_ends_with(str_replace('\\', '/', $path), 'Support/Tables.php'))), ...(array) glob(__DIR__.'/../database/migrations/*.php')],
         array_values(Tables::DEFAULTS),
     ))
     ->toBeEmpty();
