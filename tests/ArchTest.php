@@ -19,7 +19,7 @@ function sourceFiles(): array
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__.'/../src', FilesystemIterator::SKIP_DOTS));
 
     return array_values(array_filter(
-        array_map(fn (SplFileInfo $file): string => (string) realpath($file->getPathname()), iterator_to_array($files)),
+        array_map(fn (SplFileInfo $file): string => str_replace('\\', '/', (string) realpath($file->getPathname())), iterator_to_array($files)),
         fn (string $path): bool => str_ends_with($path, '.php'),
     ));
 }
