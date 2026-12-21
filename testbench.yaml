@@ -1,7 +1,10 @@
 laravel: '@testbench'
 
 providers:
-  # - Workbench\App\Providers\WorkbenchServiceProvider
+  - Laravel\Mcp\Server\McpServiceProvider
+  - RefactorCircus\Keen\KeenServiceProvider
+  - RefactorCircus\Callsheet\CallsheetServiceProvider
+  - Workbench\App\Providers\WorkbenchServiceProvider
 
 migrations:
   - workbench/database/migrations

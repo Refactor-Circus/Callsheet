@@ -27,6 +27,13 @@ This repository is a Laravel package. Keep the package focused, idiomatic, and e
 - `package-compatibility`: use when reviewing code, dependencies, or CI against the PHP and Laravel support matrix.
 - `package-generate-skill`: use when updating the bundled Boost skill from the package implementation, README, and examples.
 
+## Callsheet
+
+- Domains live in `src/Domains/{Contact,Address,ContactPoint,Book,Interchange,Privacy}`; every use case is an action with a starting and a finished event, called by an HTTP request and an MCP request (parity is tested; exceptions are listed in `tests/Pest.php`).
+- Third-party libraries (`commerceguys/addressing`, libphonenumber, `sabre/vobject`) are reached only through `src/Support` adapters behind the domain contracts.
+- `RecordContactPointVerificationAction` is the only writer of contact-point verification columns.
+- Keen is referenced only from the service provider and events; personal-data fields are redacted from the audit log.
+
 <!-- ring-master:start -->
 ## Ring Master
 
