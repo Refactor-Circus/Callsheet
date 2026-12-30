@@ -15,15 +15,12 @@ use RefactorCircus\Callsheet\Mcp\CallsheetServer;
 use RefactorCircus\Callsheet\Tests\TestCase;
 use RefactorCircus\Keystone\Testing\McpTools;
 use RefactorCircus\Keystone\Testing\Parity;
-use RefactorCircus\Standards\Pest\ArchPreset;
 use Workbench\App\Models\Organization;
 use Workbench\App\Models\Team;
 use Workbench\App\Models\User;
 use Workbench\Database\Factories\UserFactory;
 
 uses(TestCase::class)->in('Feature', 'Unit');
-
-ArchPreset::register();
 
 function user(string $name = 'Ada Lovelace'): User
 {

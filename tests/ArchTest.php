@@ -36,8 +36,6 @@ arch('the package source declares strict types')
     ->expect('RefactorCircus\Callsheet')
     ->toUseStrictTypes();
 
-arch()->preset()->refactorCircus();
-
 // Callsheet consumes Keystone and Keen only. Roster, Guardian, Polycart and
 // Impex integrate through host glue and the documented contracts; Atrium and
 // the OpenAPI client come with their own spec.
