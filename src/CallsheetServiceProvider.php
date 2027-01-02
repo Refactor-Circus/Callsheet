@@ -33,7 +33,8 @@ class CallsheetServiceProvider extends PackageServiceProvider
         return Package::make('callsheet', __NAMESPACE__)
             ->label('Callsheet')
             ->server(CallsheetServer::class)
-            ->authorization();
+            ->authorization()
+            ->feature('vcard', config: 'vcard.enabled', default: false, strict: true);
     }
 
     public function register(): void

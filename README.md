@@ -276,6 +276,18 @@ src/
   Mcp/             the server and shared MCP request
 ```
 
+## Features
+
+Each of these can be turned on and off. With [Laravel Pennant](https://laravel.com/docs/pennant) installed the flag decides, for everyone or for one user, and the config switch is only its starting value: once Pennant has stored a flag, change the flag and not the config. Without Pennant the config switch decides.
+
+| Flag | Config switch in `config/callsheet.php` | Default | What it covers |
+|---|---|---|---|
+| `callsheet.api` | `routes.enabled` | on | The JSON API |
+| `callsheet.mcp` | `mcp.web.enabled` | on | The web MCP server |
+| `callsheet.vcard` | `vcard.enabled` | on | vCard import and export |
+
+`Feature::for(null)->activate('callsheet.api')` sets a flag for everyone, and `Feature::for($user)->activate(...)` for one user. Pennant's own `database` store keeps what it has already given each user, so there also call `Feature::activateForEveryone('callsheet.api')`. With Pennant every route is registered and answers 404 while its flag is off. A flag says whether a feature exists; permissions still decide who may use it.
+
 ## Testing
 
 ```bash

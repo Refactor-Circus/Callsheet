@@ -17,6 +17,7 @@ use RefactorCircus\Callsheet\Support\Morphs;
 use RefactorCircus\Callsheet\Support\Search;
 use RefactorCircus\Callsheet\Support\VCard\VCardWriter;
 use RefactorCircus\Keystone\Actions\Action;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 
 final class ExportContactsAction extends Action
 {
@@ -33,7 +34,7 @@ final class ExportContactsAction extends Action
     {
         ContactsExportingActionEvent::dispatch($user, $data);
 
-        if (config('callsheet.vcard.enabled') !== true) {
+        if (! app(PackageRegistry::class)->get('callsheet')->active('vcard')) {
             throw VCardDisabledException::make();
         }
 

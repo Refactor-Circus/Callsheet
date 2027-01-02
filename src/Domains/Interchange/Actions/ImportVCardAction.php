@@ -19,6 +19,7 @@ use RefactorCircus\Callsheet\Support\Results;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Callsheet\Support\VCard\VCardReader;
 use RefactorCircus\Keystone\Actions\Action;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 
 final class ImportVCardAction extends Action
 {
@@ -40,7 +41,7 @@ final class ImportVCardAction extends Action
     {
         VCardImportingActionEvent::dispatch($user, $data->scope?->getMorphClass(), $data->scope === null ? null : Morphs::key($data->scope));
 
-        if (config('callsheet.vcard.enabled') !== true) {
+        if (! app(PackageRegistry::class)->get('callsheet')->active('vcard')) {
             throw VCardDisabledException::make();
         }
 

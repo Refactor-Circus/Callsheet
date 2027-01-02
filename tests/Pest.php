@@ -12,6 +12,7 @@ use RefactorCircus\Callsheet\Domains\Address\Data\CreateAddressData;
 use RefactorCircus\Callsheet\Domains\Address\Models\AddressModel;
 use RefactorCircus\Callsheet\Domains\Contact\Models\ContactModel;
 use RefactorCircus\Callsheet\Mcp\CallsheetServer;
+use RefactorCircus\Callsheet\Tests\PennantTestCase;
 use RefactorCircus\Callsheet\Tests\TestCase;
 use RefactorCircus\Keystone\Testing\McpTools;
 use RefactorCircus\Keystone\Testing\Parity;
@@ -21,6 +22,7 @@ use Workbench\App\Models\User;
 use Workbench\Database\Factories\UserFactory;
 
 uses(TestCase::class)->in('Feature', 'Unit');
+uses(PennantTestCase::class)->in('Pennant');
 
 function user(string $name = 'Ada Lovelace'): User
 {
