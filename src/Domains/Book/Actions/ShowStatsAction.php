@@ -10,11 +10,13 @@ use RefactorCircus\Callsheet\Domains\Address\Enums\VerificationStatus;
 use RefactorCircus\Callsheet\Domains\Address\Models\AddressModel;
 use RefactorCircus\Callsheet\Domains\Book\Data\StatsData;
 use RefactorCircus\Callsheet\Domains\Book\Events\StatsShowingActionEvent;
+use RefactorCircus\Callsheet\Domains\Book\Events\StatsShowingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Events\StatsShownActionEvent;
 use RefactorCircus\Callsheet\Domains\Contact\Models\ContactModel;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Models\ContactPointModel;
 use RefactorCircus\Callsheet\Support\Access;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class ShowStatsAction extends Action
 {
@@ -39,24 +41,30 @@ final class ShowStatsAction extends Action
     {
         StatsShowingActionEvent::dispatch($user);
 
-        $actor = Access::actor($user);
-        $contacts = ContactModel::query()->visibleTo($actor);
-        $addresses = AddressModel::query()->whereHas('contact', fn (Builder $contact): Builder => $contact->visibleTo($actor));
-        $points = ContactPointModel::query()->whereHas('contact', fn (Builder $contact): Builder => $contact->visibleTo($actor));
+        try {
+            $actor = Access::actor($user);
+            $contacts = ContactModel::query()->visibleTo($actor);
+            $addresses = AddressModel::query()->whereHas('contact', fn (Builder $contact): Builder => $contact->visibleTo($actor));
+            $points = ContactPointModel::query()->whereHas('contact', fn (Builder $contact): Builder => $contact->visibleTo($actor));
 
-        $stats = new StatsData(
-            contacts: (clone $contacts)->count(),
-            sharedContacts: (clone $contacts)->whereNotNull('scope_type')->count(),
-            addresses: (clone $addresses)->count(),
-            contactPoints: (clone $points)->count(),
-            addressesByCountry: self::counts((clone $addresses)->toBase()->selectRaw('country_code as k, count(*) as c')->groupBy('country_code')->orderByDesc('c')->limit(20)->get()->all()),
-            addressesByVerification: self::counts((clone $addresses)->toBase()->selectRaw("coalesce(verification_status, 'none') as k, count(*) as c")->groupBy('verification_status')->get()->all()),
-            contactPointsByKind: self::counts((clone $points)->toBase()->selectRaw('kind as k, count(*) as c')->groupBy('kind')->get()->all()),
-            contactsByScope: self::byScope((clone $contacts)->toBase()->selectRaw('scope_type, scope_id, count(*) as c')->groupBy('scope_type', 'scope_id')->orderByDesc('c')->orderBy('scope_type')->orderBy('scope_id')->limit(self::SCOPES)->get()->all()),
-            recentContacts: self::recent((clone $contacts)->latest('updated_at')->orderByDesc('id')->limit(self::RECENT)->get()->all()),
-            addressesNeedingAttention: self::needingAttention(clone $addresses)->count(),
-            attentionAddresses: self::attention(self::needingAttention(clone $addresses)->with('contact')->latest('updated_at')->orderByDesc('id')->limit(self::RECENT)->get()->all()),
-        );
+            $stats = new StatsData(
+                contacts: (clone $contacts)->count(),
+                sharedContacts: (clone $contacts)->whereNotNull('scope_type')->count(),
+                addresses: (clone $addresses)->count(),
+                contactPoints: (clone $points)->count(),
+                addressesByCountry: self::counts((clone $addresses)->toBase()->selectRaw('country_code as k, count(*) as c')->groupBy('country_code')->orderByDesc('c')->limit(20)->get()->all()),
+                addressesByVerification: self::counts((clone $addresses)->toBase()->selectRaw("coalesce(verification_status, 'none') as k, count(*) as c")->groupBy('verification_status')->get()->all()),
+                contactPointsByKind: self::counts((clone $points)->toBase()->selectRaw('kind as k, count(*) as c')->groupBy('kind')->get()->all()),
+                contactsByScope: self::byScope((clone $contacts)->toBase()->selectRaw('scope_type, scope_id, count(*) as c')->groupBy('scope_type', 'scope_id')->orderByDesc('c')->orderBy('scope_type')->orderBy('scope_id')->limit(self::SCOPES)->get()->all()),
+                recentContacts: self::recent((clone $contacts)->latest('updated_at')->orderByDesc('id')->limit(self::RECENT)->get()->all()),
+                addressesNeedingAttention: self::needingAttention(clone $addresses)->count(),
+                attentionAddresses: self::attention(self::needingAttention(clone $addresses)->with('contact')->latest('updated_at')->orderByDesc('id')->limit(self::RECENT)->get()->all()),
+            );
+        } catch (Throwable $exception) {
+            StatsShowingFailedActionEvent::dispatch($exception, $user);
+
+            throw $exception;
+        }
 
         StatsShownActionEvent::dispatch($user);
 

@@ -8,8 +8,10 @@ use Illuminate\Database\Eloquent\Collection;
 use RefactorCircus\Callsheet\Domains\Contact\Models\ContactModel;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointsListedActionEvent;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointsListingActionEvent;
+use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointsListingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Models\ContactPointModel;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class ListContactPointsAction extends Action
 {
@@ -22,12 +24,18 @@ final class ListContactPointsAction extends Action
     {
         ContactPointsListingActionEvent::dispatch($contact);
 
-        $points = $contact->contactPoints()
-            ->orderBy('kind')
-            ->orderByDesc('is_primary')
-            ->orderBy('created_at')
-            ->orderBy('id')
-            ->get();
+        try {
+            $points = $contact->contactPoints()
+                ->orderBy('kind')
+                ->orderByDesc('is_primary')
+                ->orderBy('created_at')
+                ->orderBy('id')
+                ->get();
+        } catch (Throwable $exception) {
+            ContactPointsListingFailedActionEvent::dispatch($exception, $contact);
+
+            throw $exception;
+        }
 
         ContactPointsListedActionEvent::dispatch($contact);
 

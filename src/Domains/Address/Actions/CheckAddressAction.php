@@ -10,9 +10,11 @@ use RefactorCircus\Callsheet\Domains\Address\Data\CheckAddressData;
 use RefactorCircus\Callsheet\Domains\Address\Data\FormatOptionsData;
 use RefactorCircus\Callsheet\Domains\Address\Events\AddressCheckedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Events\AddressCheckingActionEvent;
+use RefactorCircus\Callsheet\Domains\Address\Events\AddressCheckingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Services\AddressReadiness;
 use RefactorCircus\Callsheet\Domains\Address\Services\AddressValidator;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class CheckAddressAction extends Action
 {
@@ -30,15 +32,21 @@ final class CheckAddressAction extends Action
     {
         AddressCheckingActionEvent::dispatch($data);
 
-        $check = $this->validator->check($data->fields);
-        $readiness = [];
+        try {
+            $check = $this->validator->check($data->fields);
+            $readiness = [];
 
-        foreach ($data->purposes as $purpose) {
-            $readiness[$purpose] = $this->readiness->issues($data->fields, $purpose);
+            foreach ($data->purposes as $purpose) {
+                $readiness[$purpose] = $this->readiness->issues($data->fields, $purpose);
+            }
+
+            $allowed = ! array_key_exists('country_code', $check->errors);
+            $formatted = $allowed ? $this->formatter->format($check->fields, new FormatOptionsData(locale: $check->fields->locale)) : null;
+        } catch (Throwable $exception) {
+            AddressCheckingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
         }
-
-        $allowed = ! array_key_exists('country_code', $check->errors);
-        $formatted = $allowed ? $this->formatter->format($check->fields, new FormatOptionsData(locale: $check->fields->locale)) : null;
 
         AddressCheckedActionEvent::dispatch($data, $check->passes());
 

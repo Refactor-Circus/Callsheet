@@ -6,10 +6,12 @@ namespace RefactorCircus\Callsheet\Domains\Address\Actions;
 
 use RefactorCircus\Callsheet\Domains\Address\Events\AddressDeletedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Events\AddressDeletingActionEvent;
+use RefactorCircus\Callsheet\Domains\Address\Events\AddressDeletingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Models\AddressModel;
 use RefactorCircus\Callsheet\Domains\Book\Services\DefaultsPointingAt;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class DeleteAddressAction extends Action
 {
@@ -24,11 +26,17 @@ final class DeleteAddressAction extends Action
     {
         AddressDeletingActionEvent::dispatch($address);
 
-        Tables::db()->transaction(function () use ($address): void {
-            $this->defaults->clear([$address->id]);
+        try {
+            Tables::db()->transaction(function () use ($address): void {
+                $this->defaults->clear([$address->id]);
 
-            $address->delete();
-        });
+                $address->delete();
+            });
+        } catch (Throwable $exception) {
+            AddressDeletingFailedActionEvent::dispatch($exception, $address);
+
+            throw $exception;
+        }
 
         AddressDeletedActionEvent::dispatch($address, $address->contact_id);
     }

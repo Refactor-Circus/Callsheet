@@ -6,9 +6,11 @@ namespace RefactorCircus\Callsheet\Domains\ContactPoint\Actions;
 
 use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointRemovedActionEvent;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointRemovingActionEvent;
+use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointRemovingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Models\ContactPointModel;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class RemoveContactPointAction extends Action
 {
@@ -19,7 +21,13 @@ final class RemoveContactPointAction extends Action
     {
         ContactPointRemovingActionEvent::dispatch($point);
 
-        Tables::db()->transaction(fn (): ?bool => $point->delete());
+        try {
+            Tables::db()->transaction(fn (): ?bool => $point->delete());
+        } catch (Throwable $exception) {
+            ContactPointRemovingFailedActionEvent::dispatch($exception, $point);
+
+            throw $exception;
+        }
 
         ContactPointRemovedActionEvent::dispatch($point, $point->contact_id);
     }

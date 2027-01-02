@@ -12,9 +12,11 @@ use RefactorCircus\Callsheet\Domains\Book\Data\BookData;
 use RefactorCircus\Callsheet\Domains\Book\Data\DuplicateCandidateData;
 use RefactorCircus\Callsheet\Domains\Book\Data\FindDuplicateContactsData;
 use RefactorCircus\Callsheet\Domains\Book\Events\DuplicateContactsFindingActionEvent;
+use RefactorCircus\Callsheet\Domains\Book\Events\DuplicateContactsFindingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Events\DuplicateContactsFoundActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Services\DuplicateScoring;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class FindDuplicateContactsAction extends Action
 {
@@ -33,37 +35,43 @@ final class FindDuplicateContactsAction extends Action
     {
         DuplicateContactsFindingActionEvent::dispatch($user, $data);
 
-        $book = match (true) {
-            $data->contact !== null => BookData::of($data->contact),
-            $data->scope !== null => BookData::scope($data->scope),
-            $user instanceof Model => BookData::owner($user),
-            default => throw ValidationException::withMessages(['scope_type' => __('callsheet::validation.owner_required')]),
-        };
+        try {
+            $book = match (true) {
+                $data->contact !== null => BookData::of($data->contact),
+                $data->scope !== null => BookData::scope($data->scope),
+                $user instanceof Model => BookData::owner($user),
+                default => throw ValidationException::withMessages(['scope_type' => __('callsheet::validation.owner_required')]),
+            };
 
-        $contacts = $book->contacts()->with(['addresses', 'contactPoints'])->orderBy('id')->get()->values();
-        $configured = $this->config->get('callsheet.duplicates.threshold', 0.6);
-        $threshold = is_numeric($configured) ? (float) $configured : 0.6;
-        $candidates = [];
+            $contacts = $book->contacts()->with(['addresses', 'contactPoints'])->orderBy('id')->get()->values();
+            $configured = $this->config->get('callsheet.duplicates.threshold', 0.6);
+            $threshold = is_numeric($configured) ? (float) $configured : 0.6;
+            $candidates = [];
 
-        foreach ($contacts as $i => $first) {
-            if ($data->contact !== null && ! $first->is($data->contact)) {
-                continue;
-            }
-
-            foreach ($contacts as $j => $second) {
-                if ($first->is($second) || ($data->contact === null && $j <= $i)) {
+            foreach ($contacts as $i => $first) {
+                if ($data->contact !== null && ! $first->is($data->contact)) {
                     continue;
                 }
 
-                ['score' => $score, 'reasons' => $reasons] = $this->scoring->score($first, $second);
+                foreach ($contacts as $j => $second) {
+                    if ($first->is($second) || ($data->contact === null && $j <= $i)) {
+                        continue;
+                    }
 
-                if ($score >= $threshold) {
-                    $candidates[] = new DuplicateCandidateData($first, $second, $score, $reasons);
+                    ['score' => $score, 'reasons' => $reasons] = $this->scoring->score($first, $second);
+
+                    if ($score >= $threshold) {
+                        $candidates[] = new DuplicateCandidateData($first, $second, $score, $reasons);
+                    }
                 }
             }
-        }
 
-        usort($candidates, static fn (DuplicateCandidateData $a, DuplicateCandidateData $b): int => $b->score <=> $a->score ?: strcmp($a->duplicate->id, $b->duplicate->id));
+            usort($candidates, static fn (DuplicateCandidateData $a, DuplicateCandidateData $b): int => $b->score <=> $a->score ?: strcmp($a->duplicate->id, $b->duplicate->id));
+        } catch (Throwable $exception) {
+            DuplicateContactsFindingFailedActionEvent::dispatch($exception, $user, $data);
+
+            throw $exception;
+        }
 
         DuplicateContactsFoundActionEvent::dispatch($user, count($candidates));
 

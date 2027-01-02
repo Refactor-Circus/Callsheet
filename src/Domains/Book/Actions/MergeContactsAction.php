@@ -10,6 +10,7 @@ use RefactorCircus\Callsheet\Domains\Book\Data\MergeContactsData;
 use RefactorCircus\Callsheet\Domains\Book\Data\MergedContactsData;
 use RefactorCircus\Callsheet\Domains\Book\Events\ContactsMergedActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Events\ContactsMergingActionEvent;
+use RefactorCircus\Callsheet\Domains\Book\Events\ContactsMergingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Services\DefaultsPointingAt;
 use RefactorCircus\Callsheet\Domains\Contact\Models\ContactModel;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Actions\RecordContactPointVerificationAction;
@@ -18,6 +19,7 @@ use RefactorCircus\Callsheet\Domains\ContactPoint\Models\ContactPointModel;
 use RefactorCircus\Callsheet\Support\Purposes;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class MergeContactsAction extends Action
 {
@@ -37,53 +39,59 @@ final class MergeContactsAction extends Action
     {
         ContactsMergingActionEvent::dispatch($data);
 
-        $survivor = ContactModel::query()->findOrFail($data->survivorId);
-        $merged = ContactModel::query()->whereKey($data->mergedIds)->get();
+        try {
+            $survivor = ContactModel::query()->findOrFail($data->survivorId);
+            $merged = ContactModel::query()->whereKey($data->mergedIds)->get();
 
-        if ($merged->count() !== count($data->mergedIds)) {
-            throw ValidationException::withMessages(['merged_ids' => __('callsheet::validation.contact_not_in_book')]);
-        }
-
-        if ($merged->contains(fn (ContactModel $contact): bool => $contact->bookKey() !== $survivor->bookKey())) {
-            throw ValidationException::withMessages(['merged_ids' => __('callsheet::validation.not_same_book')]);
-        }
-
-        $idMap = Tables::db()->transaction(function () use ($survivor, $merged, $data): array {
-            $idMap = [];
-            $contacts = $merged->keyBy('id')->put($survivor->id, $survivor);
-
-            foreach ($data->fields as $field => $from) {
-                $source = $contacts->get($from)
-                    ?? throw ValidationException::withMessages(['fields.'.$field => __('callsheet::validation.contact_not_in_book')]);
-                $survivor->setAttribute($field, $source->getAttribute($field));
+            if ($merged->count() !== count($data->mergedIds)) {
+                throw ValidationException::withMessages(['merged_ids' => __('callsheet::validation.contact_not_in_book')]);
             }
 
-            foreach ($merged as $contact) {
-                foreach ($contact->addresses as $address) {
-                    $idMap[$address->id] = $this->moveAddress($address, $survivor);
-                }
-
-                foreach ($contact->contactPoints as $point) {
-                    $idMap[$point->id] = $this->movePoint($point, $survivor);
-                }
-
-                $this->defaults->repoint(array_filter($idMap, static fn (string $to, string $from): bool => $to !== $from, ARRAY_FILTER_USE_BOTH));
-                $idMap[$contact->id] = $survivor->id;
-
-                $wasSelf = $contact->isSelf();
-                $contact->delete();
-
-                if ($wasSelf) {
-                    $survivor->self_key = ContactModel::SELF;
-                }
+            if ($merged->contains(fn (ContactModel $contact): bool => $contact->bookKey() !== $survivor->bookKey())) {
+                throw ValidationException::withMessages(['merged_ids' => __('callsheet::validation.not_same_book')]);
             }
 
-            $survivor->save();
+            $idMap = Tables::db()->transaction(function () use ($survivor, $merged, $data): array {
+                $idMap = [];
+                $contacts = $merged->keyBy('id')->put($survivor->id, $survivor);
 
-            return $idMap;
-        });
+                foreach ($data->fields as $field => $from) {
+                    $source = $contacts->get($from)
+                        ?? throw ValidationException::withMessages(['fields.'.$field => __('callsheet::validation.contact_not_in_book')]);
+                    $survivor->setAttribute($field, $source->getAttribute($field));
+                }
 
-        $survivor->unsetRelations();
+                foreach ($merged as $contact) {
+                    foreach ($contact->addresses as $address) {
+                        $idMap[$address->id] = $this->moveAddress($address, $survivor);
+                    }
+
+                    foreach ($contact->contactPoints as $point) {
+                        $idMap[$point->id] = $this->movePoint($point, $survivor);
+                    }
+
+                    $this->defaults->repoint(array_filter($idMap, static fn (string $to, string $from): bool => $to !== $from, ARRAY_FILTER_USE_BOTH));
+                    $idMap[$contact->id] = $survivor->id;
+
+                    $wasSelf = $contact->isSelf();
+                    $contact->delete();
+
+                    if ($wasSelf) {
+                        $survivor->self_key = ContactModel::SELF;
+                    }
+                }
+
+                $survivor->save();
+
+                return $idMap;
+            });
+
+            $survivor->unsetRelations();
+        } catch (Throwable $exception) {
+            ContactsMergingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         ContactsMergedActionEvent::dispatch($survivor, $idMap);
 

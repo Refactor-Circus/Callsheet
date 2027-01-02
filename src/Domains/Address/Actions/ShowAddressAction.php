@@ -6,10 +6,12 @@ namespace RefactorCircus\Callsheet\Domains\Address\Actions;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use RefactorCircus\Callsheet\Domains\Address\Events\AddressShowingActionEvent;
+use RefactorCircus\Callsheet\Domains\Address\Events\AddressShowingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Events\AddressShownActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Models\AddressModel;
 use RefactorCircus\Callsheet\Domains\Book\Services\DefaultsFor;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class ShowAddressAction extends Action
 {
@@ -22,7 +24,13 @@ final class ShowAddressAction extends Action
     {
         AddressShowingActionEvent::dispatch($address);
 
-        $this->defaults->mark($user, [$address]);
+        try {
+            $this->defaults->mark($user, [$address]);
+        } catch (Throwable $exception) {
+            AddressShowingFailedActionEvent::dispatch($exception, $address);
+
+            throw $exception;
+        }
 
         AddressShownActionEvent::dispatch($address);
 

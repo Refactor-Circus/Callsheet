@@ -8,7 +8,9 @@ use RefactorCircus\Callsheet\Domains\Address\Contracts\CountryData;
 use RefactorCircus\Callsheet\Domains\Address\Data\CountrySummaryData;
 use RefactorCircus\Callsheet\Domains\Address\Events\CountriesListedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Events\CountriesListingActionEvent;
+use RefactorCircus\Callsheet\Domains\Address\Events\CountriesListingFailedActionEvent;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class ListCountriesAction extends Action
 {
@@ -23,12 +25,18 @@ final class ListCountriesAction extends Action
     {
         CountriesListingActionEvent::dispatch($locale);
 
-        $countries = array_map(
-            fn (string $code): CountrySummaryData => new CountrySummaryData($code, $this->countries->name($code, $locale)),
-            $this->countries->allowed(),
-        );
+        try {
+            $countries = array_map(
+                fn (string $code): CountrySummaryData => new CountrySummaryData($code, $this->countries->name($code, $locale)),
+                $this->countries->allowed(),
+            );
 
-        usort($countries, static fn (CountrySummaryData $a, CountrySummaryData $b): int => strcoll($a->name, $b->name));
+            usort($countries, static fn (CountrySummaryData $a, CountrySummaryData $b): int => strcoll($a->name, $b->name));
+        } catch (Throwable $exception) {
+            CountriesListingFailedActionEvent::dispatch($exception, $locale);
+
+            throw $exception;
+        }
 
         CountriesListedActionEvent::dispatch($locale);
 

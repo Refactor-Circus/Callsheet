@@ -7,9 +7,11 @@ namespace RefactorCircus\Callsheet\Domains\ContactPoint\Actions;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Data\RecordContactPointVerificationData;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointVerificationRecordedActionEvent;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointVerificationRecordingActionEvent;
+use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointVerificationRecordingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Models\ContactPointModel;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class RecordContactPointVerificationAction extends Action
 {
@@ -24,10 +26,16 @@ final class RecordContactPointVerificationAction extends Action
     {
         ContactPointVerificationRecordingActionEvent::dispatch($point, $data);
 
-        Tables::db()->transaction(fn (): bool => $point->forceFill([
-            'verified_at' => $data->verifiedAt,
-            'verification_source' => $data->verifiedAt === null ? null : $data->source,
-        ])->save());
+        try {
+            Tables::db()->transaction(fn (): bool => $point->forceFill([
+                'verified_at' => $data->verifiedAt,
+                'verification_source' => $data->verifiedAt === null ? null : $data->source,
+            ])->save());
+        } catch (Throwable $exception) {
+            ContactPointVerificationRecordingFailedActionEvent::dispatch($exception, $point, $data);
+
+            throw $exception;
+        }
 
         ContactPointVerificationRecordedActionEvent::dispatch($point, $point->contact_id, $point->verification_source);
 

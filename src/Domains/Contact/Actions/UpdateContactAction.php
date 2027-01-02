@@ -8,11 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 use RefactorCircus\Callsheet\Domains\Contact\Data\UpdateContactData;
 use RefactorCircus\Callsheet\Domains\Contact\Events\ContactUpdatedActionEvent;
 use RefactorCircus\Callsheet\Domains\Contact\Events\ContactUpdatingActionEvent;
+use RefactorCircus\Callsheet\Domains\Contact\Events\ContactUpdatingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Contact\Models\ContactModel;
 use RefactorCircus\Callsheet\Support\Morphs;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
 use RefactorCircus\Keystone\Data\Missing;
+use Throwable;
 
 final class UpdateContactAction extends Action
 {
@@ -25,22 +27,28 @@ final class UpdateContactAction extends Action
     {
         ContactUpdatingActionEvent::dispatch($contact, $data);
 
-        Tables::db()->transaction(function () use ($contact, $data): void {
-            $derived = $contact->full_name === $contact->derivedFullName();
+        try {
+            Tables::db()->transaction(function () use ($contact, $data): void {
+                $derived = $contact->full_name === $contact->derivedFullName();
 
-            $contact->fill($data->columns());
+                $contact->fill($data->columns());
 
-            if ($derived && ! $data->has('full_name')) {
-                $contact->full_name = null;
-            }
+                if ($derived && ! $data->has('full_name')) {
+                    $contact->full_name = null;
+                }
 
-            if (! $data->scope instanceof Missing) {
-                $contact->scope_type = $data->scope?->getMorphClass();
-                $contact->scope_id = $data->scope instanceof Model ? Morphs::key($data->scope) : null;
-            }
+                if (! $data->scope instanceof Missing) {
+                    $contact->scope_type = $data->scope?->getMorphClass();
+                    $contact->scope_id = $data->scope instanceof Model ? Morphs::key($data->scope) : null;
+                }
 
-            $contact->save();
-        });
+                $contact->save();
+            });
+        } catch (Throwable $exception) {
+            ContactUpdatingFailedActionEvent::dispatch($exception, $contact, $data);
+
+            throw $exception;
+        }
 
         ContactUpdatedActionEvent::dispatch($contact);
 
