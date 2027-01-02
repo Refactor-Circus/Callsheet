@@ -33,7 +33,13 @@ class CallsheetServiceProvider extends PackageServiceProvider
         return Package::make('callsheet', __NAMESPACE__)
             ->label('Callsheet')
             ->server(CallsheetServer::class)
-            ->authorization();
+            ->authorization()
+            ->feature('api', config: 'routes.enabled', default: true)
+            ->feature('mcp', config: 'mcp.web.enabled', default: true)
+            ->feature('history.api', config: 'keen.history.routes', default: false, strict: true)
+            ->feature('history.mcp', config: 'keen.history.mcp', default: false, strict: true)
+            ->feature('cortex', config: 'cortex.enabled', default: true, everyone: true)
+            ->feature('vcard', config: 'vcard.enabled', default: false, strict: true);
     }
 
     public function register(): void

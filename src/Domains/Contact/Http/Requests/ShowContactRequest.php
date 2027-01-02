@@ -13,6 +13,7 @@ use RefactorCircus\Callsheet\Domains\Interchange\Data\ExportContactsData;
 use RefactorCircus\Callsheet\Domains\Interchange\Data\ExportedContactsData;
 use RefactorCircus\Callsheet\Http\Request;
 use RefactorCircus\Callsheet\Support\Results;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 
 final class ShowContactRequest extends Request
 {
@@ -34,7 +35,7 @@ final class ShowContactRequest extends Request
 
     private function prefersVCard(): bool
     {
-        return config('callsheet.vcard.enabled') === true && $this->prefers(['application/json', 'text/vcard']) === 'text/vcard';
+        return app(PackageRegistry::class)->get('callsheet')->active('vcard') && $this->prefers(['application/json', 'text/vcard']) === 'text/vcard';
     }
 
     private function vcard(): Response
