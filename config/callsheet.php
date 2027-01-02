@@ -447,6 +447,9 @@ return [
     |          with a lawful basis, since the audit log is append-only and
     |          cannot be erased.
     |
+    | With Laravel Pennant, `audit.enabled` is only the starting value of the
+    | `callsheet.keen` flag, which then decides, for everyone.
+    |
     */
 
     'audit' => [

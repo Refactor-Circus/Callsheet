@@ -40,6 +40,7 @@ class CallsheetServiceProvider extends PackageServiceProvider
             ->feature('history.mcp', config: 'keen.history.mcp', default: false, strict: true)
             ->feature('cortex', config: 'cortex.enabled', default: true, everyone: true)
             ->feature('vcard', config: 'vcard.enabled', default: false, strict: true)
+            ->feature('keen', config: 'audit.enabled', default: true, everyone: true)
             ->feature('spotlight', config: 'spotlight.enabled', default: true);
     }
 
@@ -113,7 +114,7 @@ class CallsheetServiceProvider extends PackageServiceProvider
     private function registerAuditHooks(): void
     {
         $this->app->booted(function (): void {
-            if (! Keen::audits($this->package())) {
+            if (! Keen::mayAudit($this->package())) {
                 return;
             }
 
