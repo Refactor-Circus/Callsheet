@@ -10,8 +10,10 @@ use RefactorCircus\Callsheet\Domains\Book\Models\DefaultAddressModel;
 use RefactorCircus\Callsheet\Domains\Contact\Models\ContactModel;
 use RefactorCircus\Callsheet\Domains\Privacy\Events\ContactsPrunedActionEvent;
 use RefactorCircus\Callsheet\Domains\Privacy\Events\ContactsPruningActionEvent;
+use RefactorCircus\Callsheet\Domains\Privacy\Events\ContactsPruningFailedActionEvent;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class PruneContactsAction extends Action
 {
@@ -25,32 +27,40 @@ final class PruneContactsAction extends Action
      */
     protected function handle(): array
     {
-        ContactsPruningActionEvent::dispatch(now()->toIso8601String());
+        $announced = [now()->toIso8601String()];
 
-        $days = config('callsheet.retention.contacts_inactive_days');
+        ContactsPruningActionEvent::dispatch(...$announced);
 
-        /** @var array{contacts: int, verifications: int} $counts */
-        $counts = Tables::db()->transaction(function () use ($days): array {
-            $deleted = 0;
+        try {
+            $days = config('callsheet.retention.contacts_inactive_days');
 
-            if (is_int($days) && $days > 0) {
-                $cutoff = now()->subDays($days);
-                $stale = ContactModel::query()
-                    ->whereNull('self_key')
-                    ->where('updated_at', '<', $cutoff)
-                    ->where(fn (Builder $query): Builder => $query->whereNull('last_used_at')->orWhere('last_used_at', '<', $cutoff));
+            /** @var array{contacts: int, verifications: int} $counts */
+            $counts = Tables::db()->transaction(function () use ($days): array {
+                $deleted = 0;
 
-                DefaultAddressModel::query()->whereIn('address_id', AddressModel::query()->whereIn('contact_id', (clone $stale)->select('id'))->select('id'))->delete();
-                $deleted = self::count((clone $stale)->delete());
-            }
+                if (is_int($days) && $days > 0) {
+                    $cutoff = now()->subDays($days);
+                    $stale = ContactModel::query()
+                        ->whereNull('self_key')
+                        ->where('updated_at', '<', $cutoff)
+                        ->where(fn (Builder $query): Builder => $query->whereNull('last_used_at')->orWhere('last_used_at', '<', $cutoff));
 
-            $cleared = AddressModel::query()
-                ->whereNotNull('verification_retain_until')
-                ->where('verification_retain_until', '<', now())
-                ->update(array_fill_keys(AddressModel::VERIFICATION_COLUMNS, null));
+                    DefaultAddressModel::query()->whereIn('address_id', AddressModel::query()->whereIn('contact_id', (clone $stale)->select('id'))->select('id'))->delete();
+                    $deleted = self::count((clone $stale)->delete());
+                }
 
-            return ['contacts' => $deleted, 'verifications' => $cleared];
-        });
+                $cleared = AddressModel::query()
+                    ->whereNotNull('verification_retain_until')
+                    ->where('verification_retain_until', '<', now())
+                    ->update(array_fill_keys(AddressModel::VERIFICATION_COLUMNS, null));
+
+                return ['contacts' => $deleted, 'verifications' => $cleared];
+            });
+        } catch (Throwable $exception) {
+            ContactsPruningFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         ContactsPrunedActionEvent::dispatch($counts['contacts'], $counts['verifications']);
 

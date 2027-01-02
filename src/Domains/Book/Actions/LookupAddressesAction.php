@@ -9,8 +9,10 @@ use RefactorCircus\Callsheet\Domains\Book\Data\LookupData;
 use RefactorCircus\Callsheet\Domains\Book\Data\LookupRowData;
 use RefactorCircus\Callsheet\Domains\Book\Events\AddressesLookedUpActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Events\AddressesLookingUpActionEvent;
+use RefactorCircus\Callsheet\Domains\Book\Events\AddressesLookingUpFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Services\Lookups;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class LookupAddressesAction extends Action
 {
@@ -25,7 +27,13 @@ final class LookupAddressesAction extends Action
     {
         AddressesLookingUpActionEvent::dispatch($user, $data);
 
-        $rows = $this->lookups->addresses($user, $data->unique());
+        try {
+            $rows = $this->lookups->addresses($user, $data->unique());
+        } catch (Throwable $exception) {
+            AddressesLookingUpFailedActionEvent::dispatch($exception, $user, $data);
+
+            throw $exception;
+        }
 
         AddressesLookedUpActionEvent::dispatch($user, $data);
 

@@ -14,12 +14,14 @@ use RefactorCircus\Callsheet\Domains\Book\Data\ResolveAddressData;
 use RefactorCircus\Callsheet\Domains\Book\Data\ResolvedAddressData;
 use RefactorCircus\Callsheet\Domains\Book\Events\AddressResolvedActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Events\AddressResolvingActionEvent;
+use RefactorCircus\Callsheet\Domains\Book\Events\AddressResolvingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Services\Holders;
 use RefactorCircus\Callsheet\Domains\Book\Services\Snapshots;
 use RefactorCircus\Callsheet\Domains\Contact\Models\ContactModel;
 use RefactorCircus\Callsheet\Support\Access;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class ResolveAddressAction extends Action
 {
@@ -43,13 +45,19 @@ final class ResolveAddressAction extends Action
     {
         AddressResolvingActionEvent::dispatch($user, $data);
 
-        $resolved = $this->resolve($user, $data);
+        try {
+            $resolved = $this->resolve($user, $data);
 
-        if ($resolved?->address !== null) {
-            $contactId = $resolved->address->contact_id;
+            if ($resolved?->address !== null) {
+                $contactId = $resolved->address->contact_id;
 
-            // Not an edit: `updated_at` and the contact's events stay put.
-            Tables::db()->transaction(fn (): int => ContactModel::query()->whereKey($contactId)->toBase()->update(['last_used_at' => now()]));
+                // Not an edit: `updated_at` and the contact's events stay put.
+                Tables::db()->transaction(fn (): int => ContactModel::query()->whereKey($contactId)->toBase()->update(['last_used_at' => now()]));
+            }
+        } catch (Throwable $exception) {
+            AddressResolvingFailedActionEvent::dispatch($exception, $user, $data);
+
+            throw $exception;
         }
 
         AddressResolvedActionEvent::dispatch($user, $data, $resolved?->source);

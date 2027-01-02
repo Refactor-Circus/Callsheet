@@ -9,10 +9,12 @@ use Illuminate\Database\Eloquent\Collection;
 use RefactorCircus\Callsheet\Domains\Book\Data\ListDefaultsData;
 use RefactorCircus\Callsheet\Domains\Book\Events\DefaultAddressesListedActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Events\DefaultAddressesListingActionEvent;
+use RefactorCircus\Callsheet\Domains\Book\Events\DefaultAddressesListingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Models\DefaultAddressModel;
 use RefactorCircus\Callsheet\Domains\Book\Services\Holders;
 use RefactorCircus\Callsheet\Support\Morphs;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class ListDefaultsAction extends Action
 {
@@ -27,13 +29,19 @@ final class ListDefaultsAction extends Action
     {
         DefaultAddressesListingActionEvent::dispatch($user, $data);
 
-        $holder = $this->holders->resolve($user, $data->holder);
-        $defaults = DefaultAddressModel::query()
-            ->where('holder_type', $holder->getMorphClass())
-            ->where('holder_id', Morphs::key($holder))
-            ->with('address')
-            ->orderBy('purpose')
-            ->get();
+        try {
+            $holder = $this->holders->resolve($user, $data->holder);
+            $defaults = DefaultAddressModel::query()
+                ->where('holder_type', $holder->getMorphClass())
+                ->where('holder_id', Morphs::key($holder))
+                ->with('address')
+                ->orderBy('purpose')
+                ->get();
+        } catch (Throwable $exception) {
+            DefaultAddressesListingFailedActionEvent::dispatch($exception, $user, $data);
+
+            throw $exception;
+        }
 
         DefaultAddressesListedActionEvent::dispatch($user, $data);
 

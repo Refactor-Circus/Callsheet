@@ -8,9 +8,11 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use RefactorCircus\Callsheet\Domains\Book\Data\ClearDefaultAddressData;
 use RefactorCircus\Callsheet\Domains\Book\Events\DefaultAddressClearedActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Events\DefaultAddressClearingActionEvent;
+use RefactorCircus\Callsheet\Domains\Book\Events\DefaultAddressClearingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Services\Holders;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class ClearDefaultAddressAction extends Action
 {
@@ -27,8 +29,14 @@ final class ClearDefaultAddressAction extends Action
 
         DefaultAddressClearingActionEvent::dispatch($default, $data);
 
-        if ($default !== null) {
-            Tables::db()->transaction(fn (): ?bool => $default->delete());
+        try {
+            if ($default !== null) {
+                Tables::db()->transaction(fn (): ?bool => $default->delete());
+            }
+        } catch (Throwable $exception) {
+            DefaultAddressClearingFailedActionEvent::dispatch($exception, $default, $data);
+
+            throw $exception;
         }
 
         DefaultAddressClearedActionEvent::dispatch($default, $data->purpose);

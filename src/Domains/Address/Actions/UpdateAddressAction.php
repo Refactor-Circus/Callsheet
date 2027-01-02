@@ -10,12 +10,14 @@ use RefactorCircus\Callsheet\Domains\Address\Data\AddressFieldsData;
 use RefactorCircus\Callsheet\Domains\Address\Data\UpdateAddressData;
 use RefactorCircus\Callsheet\Domains\Address\Events\AddressUpdatedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Events\AddressUpdatingActionEvent;
+use RefactorCircus\Callsheet\Domains\Address\Events\AddressUpdatingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Models\AddressModel;
 use RefactorCircus\Callsheet\Domains\Address\Services\AddressFingerprint;
 use RefactorCircus\Callsheet\Domains\Address\Services\AddressValidator;
 use RefactorCircus\Callsheet\Domains\Address\Services\AddressVerification;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class UpdateAddressAction extends Action
 {
@@ -31,37 +33,43 @@ final class UpdateAddressAction extends Action
     {
         AddressUpdatingActionEvent::dispatch($address, $data);
 
-        $before = AddressFingerprint::of($address->fields());
-        $fields = $address->fields()->with($data->fieldChanges());
-        $postalChanged = AddressFingerprint::of($fields) !== $before;
-
-        if ($data->fieldChanges() !== []) {
-            $fields = $this->validator->validate($fields);
-            $postalChanged = AddressFingerprint::of($fields) !== $before;
-        }
-
-        if ($postalChanged && $this->collides($address, $fields)) {
-            throw self::duplicate();
-        }
-
         try {
-            Tables::db()->transaction(function () use ($address, $data, $fields, $postalChanged): void {
-                $address->fill($fields->columns());
+            $before = AddressFingerprint::of($address->fields());
+            $fields = $address->fields()->with($data->fieldChanges());
+            $postalChanged = AddressFingerprint::of($fields) !== $before;
 
-                foreach (['purposes', 'label', 'is_residential'] as $column) {
-                    if ($data->has($column)) {
-                        $address->setAttribute($column, $data->toArray()[$column] ?? null);
+            if ($data->fieldChanges() !== []) {
+                $fields = $this->validator->validate($fields);
+                $postalChanged = AddressFingerprint::of($fields) !== $before;
+            }
+
+            if ($postalChanged && $this->collides($address, $fields)) {
+                throw self::duplicate();
+            }
+
+            try {
+                Tables::db()->transaction(function () use ($address, $data, $fields, $postalChanged): void {
+                    $address->fill($fields->columns());
+
+                    foreach (['purposes', 'label', 'is_residential'] as $column) {
+                        if ($data->has($column)) {
+                            $address->setAttribute($column, $data->toArray()[$column] ?? null);
+                        }
                     }
-                }
 
-                if ($postalChanged) {
-                    $address->fill(AddressVerification::cleared());
-                }
+                    if ($postalChanged) {
+                        $address->fill(AddressVerification::cleared());
+                    }
 
-                $address->save();
-            });
-        } catch (UniqueConstraintViolationException) {
-            throw self::duplicate();
+                    $address->save();
+                });
+            } catch (UniqueConstraintViolationException) {
+                throw self::duplicate();
+            }
+        } catch (Throwable $exception) {
+            AddressUpdatingFailedActionEvent::dispatch($exception, $address, $data);
+
+            throw $exception;
         }
 
         AddressUpdatedActionEvent::dispatch($address, $address->contact_id, $postalChanged);

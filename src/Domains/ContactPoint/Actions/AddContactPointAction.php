@@ -10,6 +10,7 @@ use RefactorCircus\Callsheet\Domains\ContactPoint\Data\AddContactPointData;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Data\NormalisedPointData;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointAddedActionEvent;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointAddingActionEvent;
+use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointAddingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Models\ContactPointModel;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Services\ContactPointNormaliser;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Services\PrimaryPoints;
@@ -17,6 +18,7 @@ use RefactorCircus\Callsheet\Support\Purposes;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
 use RefactorCircus\Keystone\Data\Missing;
+use Throwable;
 
 final class AddContactPointAction extends Action
 {
@@ -35,9 +37,15 @@ final class AddContactPointAction extends Action
     {
         ContactPointAddingActionEvent::dispatch($contact, $data);
 
-        $normalised = $this->normaliser->normalise($data->kind, $data->value, $contact, $data->country, $data->extension, $data->service, $lenient);
+        try {
+            $normalised = $this->normaliser->normalise($data->kind, $data->value, $contact, $data->country, $data->extension, $data->service, $lenient);
 
-        [$point, $existing] = $this->perform($contact, $data, $normalised);
+            [$point, $existing] = $this->perform($contact, $data, $normalised);
+        } catch (Throwable $exception) {
+            ContactPointAddingFailedActionEvent::dispatch($exception, $contact, $data);
+
+            throw $exception;
+        }
 
         ContactPointAddedActionEvent::dispatch($point, $contact->id, $existing);
 

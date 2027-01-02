@@ -6,11 +6,13 @@ namespace RefactorCircus\Callsheet\Domains\Address\Actions;
 
 use RefactorCircus\Callsheet\Domains\Address\Events\AddressVerifiedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Events\AddressVerifyingActionEvent;
+use RefactorCircus\Callsheet\Domains\Address\Events\AddressVerifyingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Exceptions\VerifierNotConfiguredException;
 use RefactorCircus\Callsheet\Domains\Address\Models\AddressModel;
 use RefactorCircus\Callsheet\Domains\Address\Services\AddressVerification;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class VerifyAddressAction extends Action
 {
@@ -32,9 +34,15 @@ final class VerifyAddressAction extends Action
 
         AddressVerifyingActionEvent::dispatch($address);
 
-        $result = $this->verification->verify($address);
+        try {
+            $result = $this->verification->verify($address);
 
-        Tables::db()->transaction(fn (): bool => $address->fill($this->verification->columns($result))->save());
+            Tables::db()->transaction(fn (): bool => $address->fill($this->verification->columns($result))->save());
+        } catch (Throwable $exception) {
+            AddressVerifyingFailedActionEvent::dispatch($exception, $address);
+
+            throw $exception;
+        }
 
         AddressVerifiedActionEvent::dispatch($address, $address->contact_id);
 

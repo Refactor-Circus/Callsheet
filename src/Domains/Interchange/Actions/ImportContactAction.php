@@ -23,11 +23,13 @@ use RefactorCircus\Callsheet\Domains\Interchange\Data\ImportContactData;
 use RefactorCircus\Callsheet\Domains\Interchange\Data\ImportedContactData;
 use RefactorCircus\Callsheet\Domains\Interchange\Events\ContactImportedActionEvent;
 use RefactorCircus\Callsheet\Domains\Interchange\Events\ContactImportingActionEvent;
+use RefactorCircus\Callsheet\Domains\Interchange\Events\ContactImportingFailedActionEvent;
 use RefactorCircus\Callsheet\Support\Morphs;
 use RefactorCircus\Callsheet\Support\Purposes;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
 use RefactorCircus\Keystone\Support\Surface;
+use Throwable;
 
 final class ImportContactAction extends Action
 {
@@ -64,10 +66,16 @@ final class ImportContactAction extends Action
     {
         ContactImportingActionEvent::dispatch($data);
 
-        $owner = $data->owner ?? $owner
-            ?? throw ValidationException::withMessages(['owner_type' => __('callsheet::validation.owner_required')]);
+        try {
+            $owner = $data->owner ?? $owner
+                ?? throw ValidationException::withMessages(['owner_type' => __('callsheet::validation.owner_required')]);
 
-        $result = $this->surface->using('import', fn (): ImportedContactData => Tables::db()->transaction(fn (): ImportedContactData => $this->perform($data, $owner)));
+            $result = $this->surface->using('import', fn (): ImportedContactData => Tables::db()->transaction(fn (): ImportedContactData => $this->perform($data, $owner)));
+        } catch (Throwable $exception) {
+            ContactImportingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         ContactImportedActionEvent::dispatch($result->contact, $result->created, $result->changed);
 

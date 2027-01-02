@@ -10,7 +10,9 @@ use RefactorCircus\Callsheet\Domains\Address\Data\FormatOptionsData;
 use RefactorCircus\Callsheet\Domains\Address\Data\FormattedAddressData;
 use RefactorCircus\Callsheet\Domains\Address\Events\AddressFormattedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Events\AddressFormattingActionEvent;
+use RefactorCircus\Callsheet\Domains\Address\Events\AddressFormattingFailedActionEvent;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class FormatAddressAction extends Action
 {
@@ -24,7 +26,13 @@ final class FormatAddressAction extends Action
     {
         AddressFormattingActionEvent::dispatch($fields);
 
-        $formatted = $this->formatter->format($fields, $options ?? new FormatOptionsData(locale: $fields->locale));
+        try {
+            $formatted = $this->formatter->format($fields, $options ?? new FormatOptionsData(locale: $fields->locale));
+        } catch (Throwable $exception) {
+            AddressFormattingFailedActionEvent::dispatch($exception, $fields);
+
+            throw $exception;
+        }
 
         AddressFormattedActionEvent::dispatch($fields);
 

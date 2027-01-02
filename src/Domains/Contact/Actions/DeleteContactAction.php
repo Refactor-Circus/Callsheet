@@ -8,9 +8,11 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Callsheet\Domains\Book\Services\DefaultsPointingAt;
 use RefactorCircus\Callsheet\Domains\Contact\Events\ContactDeletedActionEvent;
 use RefactorCircus\Callsheet\Domains\Contact\Events\ContactDeletingActionEvent;
+use RefactorCircus\Callsheet\Domains\Contact\Events\ContactDeletingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Contact\Models\ContactModel;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class DeleteContactAction extends Action
 {
@@ -25,18 +27,24 @@ final class DeleteContactAction extends Action
     {
         ContactDeletingActionEvent::dispatch($contact);
 
-        if ($contact->isSelf()) {
-            throw ValidationException::withMessages(['contact' => __('callsheet::validation.self_delete')]);
+        try {
+            if ($contact->isSelf()) {
+                throw ValidationException::withMessages(['contact' => __('callsheet::validation.self_delete')]);
+            }
+
+            Tables::db()->transaction(function () use ($contact): void {
+                /** @var list<string> $addresses */
+                $addresses = $contact->addresses()->pluck('id')->all();
+
+                $this->defaults->clear($addresses);
+
+                $contact->delete();
+            });
+        } catch (Throwable $exception) {
+            ContactDeletingFailedActionEvent::dispatch($exception, $contact);
+
+            throw $exception;
         }
-
-        Tables::db()->transaction(function () use ($contact): void {
-            /** @var list<string> $addresses */
-            $addresses = $contact->addresses()->pluck('id')->all();
-
-            $this->defaults->clear($addresses);
-
-            $contact->delete();
-        });
 
         ContactDeletedActionEvent::dispatch($contact);
     }

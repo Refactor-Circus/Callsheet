@@ -9,6 +9,7 @@ use RefactorCircus\Callsheet\Domains\Address\Data\AddressFieldsData;
 use RefactorCircus\Callsheet\Domains\Address\Data\CreateAddressData;
 use RefactorCircus\Callsheet\Domains\Address\Events\AddressCreatedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Events\AddressCreatingActionEvent;
+use RefactorCircus\Callsheet\Domains\Address\Events\AddressCreatingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Models\AddressModel;
 use RefactorCircus\Callsheet\Domains\Address\Services\AddressFingerprint;
 use RefactorCircus\Callsheet\Domains\Address\Services\AddressValidator;
@@ -17,6 +18,7 @@ use RefactorCircus\Callsheet\Support\Purposes;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
 use RefactorCircus\Keystone\Data\Missing;
+use Throwable;
 
 final class CreateAddressAction extends Action
 {
@@ -33,9 +35,15 @@ final class CreateAddressAction extends Action
     {
         AddressCreatingActionEvent::dispatch($contact, $data);
 
-        $fields = $this->validator->validate($this->fields($data));
+        try {
+            $fields = $this->validator->validate($this->fields($data));
 
-        [$address, $existing] = $this->perform($contact, $fields, $data);
+            [$address, $existing] = $this->perform($contact, $fields, $data);
+        } catch (Throwable $exception) {
+            AddressCreatingFailedActionEvent::dispatch($exception, $contact, $data);
+
+            throw $exception;
+        }
 
         AddressCreatedActionEvent::dispatch($address, $contact->id, $existing);
 

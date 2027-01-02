@@ -7,9 +7,11 @@ namespace RefactorCircus\Callsheet\Domains\Address\Actions;
 use RefactorCircus\Callsheet\Domains\Address\Contracts\CountryData;
 use RefactorCircus\Callsheet\Domains\Address\Data\CountryFormatData;
 use RefactorCircus\Callsheet\Domains\Address\Events\CountryShowingActionEvent;
+use RefactorCircus\Callsheet\Domains\Address\Events\CountryShowingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Events\CountryShownActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Exceptions\CountryNotFoundException;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class ShowCountryAction extends Action
 {
@@ -26,14 +28,20 @@ final class ShowCountryAction extends Action
 
         CountryShowingActionEvent::dispatch($code, $locale);
 
-        if (! in_array($code, $this->countries->allowed(), true)) {
-            throw CountryNotFoundException::for($code);
-        }
+        try {
+            if (! in_array($code, $this->countries->allowed(), true)) {
+                throw CountryNotFoundException::for($code);
+            }
 
-        $country = new CountryFormatData(
-            $this->countries->format($code, $locale),
-            $this->countries->subdivisions($code, [], $locale),
-        );
+            $country = new CountryFormatData(
+                $this->countries->format($code, $locale),
+                $this->countries->subdivisions($code, [], $locale),
+            );
+        } catch (Throwable $exception) {
+            CountryShowingFailedActionEvent::dispatch($exception, $code, $locale);
+
+            throw $exception;
+        }
 
         CountryShownActionEvent::dispatch($code, $locale);
 

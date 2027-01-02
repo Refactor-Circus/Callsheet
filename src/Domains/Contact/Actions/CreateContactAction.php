@@ -15,6 +15,7 @@ use RefactorCircus\Callsheet\Domains\Book\Data\FindDuplicateContactsData;
 use RefactorCircus\Callsheet\Domains\Contact\Data\CreateContactData;
 use RefactorCircus\Callsheet\Domains\Contact\Events\ContactCreatedActionEvent;
 use RefactorCircus\Callsheet\Domains\Contact\Events\ContactCreatingActionEvent;
+use RefactorCircus\Callsheet\Domains\Contact\Events\ContactCreatingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Contact\Models\ContactModel;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Actions\AddContactPointAction;
 use RefactorCircus\Callsheet\Support\Morphs;
@@ -22,6 +23,7 @@ use RefactorCircus\Callsheet\Support\NestedErrors;
 use RefactorCircus\Callsheet\Support\Results;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class CreateContactAction extends Action
 {
@@ -43,32 +45,38 @@ final class CreateContactAction extends Action
     {
         ContactCreatingActionEvent::dispatch($data);
 
-        $owner = $data->owner ?? ($user instanceof Model ? $user : null)
-            ?? throw ValidationException::withMessages(['owner_type' => __('callsheet::validation.owner_required')]);
+        try {
+            $owner = $data->owner ?? ($user instanceof Model ? $user : null)
+                ?? throw ValidationException::withMessages(['owner_type' => __('callsheet::validation.owner_required')]);
 
-        $contact = Tables::db()->transaction(function () use ($owner, $data): ContactModel {
-            $contact = ContactModel::query()->create([
-                ...$data->columns(),
-                'owner_type' => $owner->getMorphClass(),
-                'owner_id' => Morphs::key($owner),
-                'scope_type' => $data->scope?->getMorphClass(),
-                'scope_id' => $data->scope === null ? null : Morphs::key($data->scope),
-            ]);
+            $contact = Tables::db()->transaction(function () use ($owner, $data): ContactModel {
+                $contact = ContactModel::query()->create([
+                    ...$data->columns(),
+                    'owner_type' => $owner->getMorphClass(),
+                    'owner_id' => Morphs::key($owner),
+                    'scope_type' => $data->scope?->getMorphClass(),
+                    'scope_id' => $data->scope === null ? null : Morphs::key($data->scope),
+                ]);
 
-            foreach ($data->addresses as $index => $address) {
-                NestedErrors::under("addresses.{$index}.", fn () => $this->addresses->execute($contact, $address));
+                foreach ($data->addresses as $index => $address) {
+                    NestedErrors::under("addresses.{$index}.", fn () => $this->addresses->execute($contact, $address));
+                }
+
+                foreach ($data->contactPoints as $index => $point) {
+                    NestedErrors::under("contact_points.{$index}.", fn () => $this->points->execute($contact, $point));
+                }
+
+                return $contact;
+            });
+
+            if ($this->config->get('callsheet.duplicates.on_create', 'suggest') === 'suggest') {
+                $found = $this->duplicates->execute($user, new FindDuplicateContactsData(contact: $contact));
+                $contact->possibleDuplicates = array_slice(Results::listOf($found, DuplicateCandidateData::class), 0, 5);
             }
+        } catch (Throwable $exception) {
+            ContactCreatingFailedActionEvent::dispatch($exception, $data);
 
-            foreach ($data->contactPoints as $index => $point) {
-                NestedErrors::under("contact_points.{$index}.", fn () => $this->points->execute($contact, $point));
-            }
-
-            return $contact;
-        });
-
-        if ($this->config->get('callsheet.duplicates.on_create', 'suggest') === 'suggest') {
-            $found = $this->duplicates->execute($user, new FindDuplicateContactsData(contact: $contact));
-            $contact->possibleDuplicates = array_slice(Results::listOf($found, DuplicateCandidateData::class), 0, 5);
+            throw $exception;
         }
 
         ContactCreatedActionEvent::dispatch($contact);

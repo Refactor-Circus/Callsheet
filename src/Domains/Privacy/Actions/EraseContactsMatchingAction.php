@@ -14,8 +14,10 @@ use RefactorCircus\Callsheet\Domains\ContactPoint\Services\ContactPointNormalise
 use RefactorCircus\Callsheet\Domains\Privacy\Data\EraseContactsMatchingData;
 use RefactorCircus\Callsheet\Domains\Privacy\Events\ContactsMatchingErasedActionEvent;
 use RefactorCircus\Callsheet\Domains\Privacy\Events\ContactsMatchingErasingActionEvent;
+use RefactorCircus\Callsheet\Domains\Privacy\Events\ContactsMatchingErasingFailedActionEvent;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class EraseContactsMatchingAction extends Action
 {
@@ -31,32 +33,40 @@ final class EraseContactsMatchingAction extends Action
      */
     protected function handle(EraseContactsMatchingData $data): array
     {
-        ContactsMatchingErasingActionEvent::dispatch(array_map(static fn (BookData $book): string => $book->key(), $data->books));
+        $announced = [array_map(static fn (BookData $book): string => $book->key(), $data->books)];
 
-        $keys = $this->keys($data);
+        ContactsMatchingErasingActionEvent::dispatch(...$announced);
 
-        /** @var array<string, int> $counts */
-        $counts = Tables::db()->transaction(function () use ($data, $keys): array {
-            $counts = [];
+        try {
+            $keys = $this->keys($data);
 
-            foreach ($data->books as $book) {
-                $contacts = $book->contacts()->whereHas('contactPoints', function (Builder $points) use ($keys): void {
-                    $points->where(function (Builder $match) use ($keys): void {
-                        foreach ($keys as [$kind, $key]) {
-                            $match->orWhere(fn (Builder $one): Builder => $one->where('kind', $kind)->where('comparison_key', $key));
-                        }
+            /** @var array<string, int> $counts */
+            $counts = Tables::db()->transaction(function () use ($data, $keys): array {
+                $counts = [];
+
+                foreach ($data->books as $book) {
+                    $contacts = $book->contacts()->whereHas('contactPoints', function (Builder $points) use ($keys): void {
+                        $points->where(function (Builder $match) use ($keys): void {
+                            foreach ($keys as [$kind, $key]) {
+                                $match->orWhere(fn (Builder $one): Builder => $one->where('kind', $kind)->where('comparison_key', $key));
+                            }
+                        });
                     });
-                });
 
-                DefaultAddressModel::query()
-                    ->whereIn('address_id', AddressModel::query()->whereIn('contact_id', (clone $contacts)->select('id'))->select('id'))
-                    ->delete();
+                    DefaultAddressModel::query()
+                        ->whereIn('address_id', AddressModel::query()->whereIn('contact_id', (clone $contacts)->select('id'))->select('id'))
+                        ->delete();
 
-                $counts[$book->key()] = self::count((clone $contacts)->delete());
-            }
+                    $counts[$book->key()] = self::count((clone $contacts)->delete());
+                }
 
-            return $counts;
-        });
+                return $counts;
+            });
+        } catch (Throwable $exception) {
+            ContactsMatchingErasingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         ContactsMatchingErasedActionEvent::dispatch($counts);
 

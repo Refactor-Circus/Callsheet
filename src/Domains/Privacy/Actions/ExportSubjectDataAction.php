@@ -10,9 +10,11 @@ use RefactorCircus\Callsheet\Domains\Contact\Models\ContactModel;
 use RefactorCircus\Callsheet\Domains\Privacy\Data\SubjectExportData;
 use RefactorCircus\Callsheet\Domains\Privacy\Events\SubjectDataExportedActionEvent;
 use RefactorCircus\Callsheet\Domains\Privacy\Events\SubjectDataExportingActionEvent;
+use RefactorCircus\Callsheet\Domains\Privacy\Events\SubjectDataExportingFailedActionEvent;
 use RefactorCircus\Callsheet\Support\Morphs;
 use RefactorCircus\Callsheet\Support\VCard\VCardWriter;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class ExportSubjectDataAction extends Action
 {
@@ -25,28 +27,36 @@ final class ExportSubjectDataAction extends Action
      */
     protected function handle(Model $owner): SubjectExportData
     {
-        SubjectDataExportingActionEvent::dispatch($owner->getMorphClass(), Morphs::key($owner));
+        $announced = [$owner->getMorphClass(), Morphs::key($owner)];
 
-        $contacts = ContactModel::query()
-            ->where('owner_type', $owner->getMorphClass())
-            ->where('owner_id', Morphs::key($owner))
-            ->with(['addresses', 'contactPoints'])
-            ->orderBy('created_at')
-            ->get();
-        $self = $contacts->first(static fn (ContactModel $contact): bool => $contact->isSelf());
-        $defaults = DefaultAddressModel::query()
-            ->where('holder_type', $owner->getMorphClass())
-            ->where('holder_id', Morphs::key($owner))
-            ->get();
+        SubjectDataExportingActionEvent::dispatch(...$announced);
 
-        $export = new SubjectExportData(
-            json: [
-                'self' => $self === null ? null : self::contact($self),
-                'contacts' => array_values($contacts->reject(static fn (ContactModel $contact): bool => $contact->isSelf())->map(self::contact(...))->all()),
-                'defaults' => array_values($defaults->map(static fn (DefaultAddressModel $default): array => ['purpose' => $default->purpose, 'address_id' => $default->address_id])->all()),
-            ],
-            vcard: $this->writer->vcard($contacts),
-        );
+        try {
+            $contacts = ContactModel::query()
+                ->where('owner_type', $owner->getMorphClass())
+                ->where('owner_id', Morphs::key($owner))
+                ->with(['addresses', 'contactPoints'])
+                ->orderBy('created_at')
+                ->get();
+            $self = $contacts->first(static fn (ContactModel $contact): bool => $contact->isSelf());
+            $defaults = DefaultAddressModel::query()
+                ->where('holder_type', $owner->getMorphClass())
+                ->where('holder_id', Morphs::key($owner))
+                ->get();
+
+            $export = new SubjectExportData(
+                json: [
+                    'self' => $self === null ? null : self::contact($self),
+                    'contacts' => array_values($contacts->reject(static fn (ContactModel $contact): bool => $contact->isSelf())->map(self::contact(...))->all()),
+                    'defaults' => array_values($defaults->map(static fn (DefaultAddressModel $default): array => ['purpose' => $default->purpose, 'address_id' => $default->address_id])->all()),
+                ],
+                vcard: $this->writer->vcard($contacts),
+            );
+        } catch (Throwable $exception) {
+            SubjectDataExportingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         SubjectDataExportedActionEvent::dispatch($owner->getMorphClass(), Morphs::key($owner), $contacts->count());
 

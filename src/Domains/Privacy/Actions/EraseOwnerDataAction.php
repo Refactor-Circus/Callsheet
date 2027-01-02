@@ -11,8 +11,10 @@ use RefactorCircus\Callsheet\Domains\Contact\Models\ContactModel;
 use RefactorCircus\Callsheet\Domains\Privacy\Data\EraseOwnerData;
 use RefactorCircus\Callsheet\Domains\Privacy\Events\OwnerDataErasedActionEvent;
 use RefactorCircus\Callsheet\Domains\Privacy\Events\OwnerDataErasingActionEvent;
+use RefactorCircus\Callsheet\Domains\Privacy\Events\OwnerDataErasingFailedActionEvent;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class EraseOwnerDataAction extends Action
 {
@@ -30,18 +32,24 @@ final class EraseOwnerDataAction extends Action
     {
         OwnerDataErasingActionEvent::dispatch($data->ownerType, $data->ownerId);
 
-        /** @var array{contacts: int, defaults: int} $counts */
-        $counts = Tables::db()->transaction(function () use ($data): array {
-            $contacts = ContactModel::query()->where('owner_type', $data->ownerType)->where('owner_id', $data->ownerId);
-            $addresses = AddressModel::query()->whereIn('contact_id', (clone $contacts)->select('id'));
+        try {
+            /** @var array{contacts: int, defaults: int} $counts */
+            $counts = Tables::db()->transaction(function () use ($data): array {
+                $contacts = ContactModel::query()->where('owner_type', $data->ownerType)->where('owner_id', $data->ownerId);
+                $addresses = AddressModel::query()->whereIn('contact_id', (clone $contacts)->select('id'));
 
-            $defaults = DefaultAddressModel::query()
-                ->where(fn (Builder $query): Builder => $query->where('holder_type', $data->ownerType)->where('holder_id', $data->ownerId))
-                ->orWhereIn('address_id', $addresses->select('id'))
-                ->delete();
+                $defaults = DefaultAddressModel::query()
+                    ->where(fn (Builder $query): Builder => $query->where('holder_type', $data->ownerType)->where('holder_id', $data->ownerId))
+                    ->orWhereIn('address_id', $addresses->select('id'))
+                    ->delete();
 
-            return ['contacts' => self::count((clone $contacts)->delete()), 'defaults' => self::count($defaults)];
-        });
+                return ['contacts' => self::count((clone $contacts)->delete()), 'defaults' => self::count($defaults)];
+            });
+        } catch (Throwable $exception) {
+            OwnerDataErasingFailedActionEvent::dispatch($exception, $data->ownerType, $data->ownerId);
+
+            throw $exception;
+        }
 
         OwnerDataErasedActionEvent::dispatch($data->ownerType, $data->ownerId, $counts['contacts'], $counts['defaults']);
 

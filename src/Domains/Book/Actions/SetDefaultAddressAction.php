@@ -11,12 +11,14 @@ use RefactorCircus\Callsheet\Domains\Address\Models\AddressModel;
 use RefactorCircus\Callsheet\Domains\Book\Data\SetDefaultAddressData;
 use RefactorCircus\Callsheet\Domains\Book\Events\DefaultAddressSetActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Events\DefaultAddressSettingActionEvent;
+use RefactorCircus\Callsheet\Domains\Book\Events\DefaultAddressSettingFailedActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Models\DefaultAddressModel;
 use RefactorCircus\Callsheet\Domains\Book\Services\Holders;
 use RefactorCircus\Callsheet\Support\Access;
 use RefactorCircus\Callsheet\Support\Morphs;
 use RefactorCircus\Callsheet\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 final class SetDefaultAddressAction extends Action
 {
@@ -35,23 +37,31 @@ final class SetDefaultAddressAction extends Action
     {
         $holder = $this->holders->resolve($user, $data->holder);
 
-        DefaultAddressSettingActionEvent::dispatch($this->holders->current($holder, $data->purpose), $data);
+        $announced = [$this->holders->current($holder, $data->purpose), $data];
 
-        $address = AddressModel::query()->find($data->addressId);
-        $viewer = $holder instanceof Authenticatable ? $holder : $user;
+        DefaultAddressSettingActionEvent::dispatch(...$announced);
 
-        if ($address === null || ! Access::can($viewer, 'view', $address)) {
-            throw ValidationException::withMessages(['address_id' => __('callsheet::validation.address_not_in_book')]);
+        try {
+            $address = AddressModel::query()->find($data->addressId);
+            $viewer = $holder instanceof Authenticatable ? $holder : $user;
+
+            if ($address === null || ! Access::can($viewer, 'view', $address)) {
+                throw ValidationException::withMessages(['address_id' => __('callsheet::validation.address_not_in_book')]);
+            }
+
+            if ($this->config->get('callsheet.defaults.require_matching_purpose') === true && ! $address->servesPurpose($data->purpose)) {
+                throw ValidationException::withMessages(['address_id' => __('callsheet::validation.default_purpose', ['purpose' => $data->purpose])]);
+            }
+
+            $default = Tables::db()->transaction(fn (): DefaultAddressModel => DefaultAddressModel::query()->updateOrCreate(
+                ['holder_type' => $holder->getMorphClass(), 'holder_id' => Morphs::key($holder), 'purpose' => $data->purpose],
+                ['address_id' => $address->id],
+            ));
+        } catch (Throwable $exception) {
+            DefaultAddressSettingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
         }
-
-        if ($this->config->get('callsheet.defaults.require_matching_purpose') === true && ! $address->servesPurpose($data->purpose)) {
-            throw ValidationException::withMessages(['address_id' => __('callsheet::validation.default_purpose', ['purpose' => $data->purpose])]);
-        }
-
-        $default = Tables::db()->transaction(fn (): DefaultAddressModel => DefaultAddressModel::query()->updateOrCreate(
-            ['holder_type' => $holder->getMorphClass(), 'holder_id' => Morphs::key($holder), 'purpose' => $data->purpose],
-            ['address_id' => $address->id],
-        ));
 
         DefaultAddressSetActionEvent::dispatch($default, $data->purpose, $address->id);
 

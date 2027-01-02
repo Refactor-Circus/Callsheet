@@ -2,14 +2,31 @@
 
 declare(strict_types=1);
 
+use RefactorCircus\Callsheet\Domains\Address\Events\AddressCreatedActionEvent;
+use RefactorCircus\Callsheet\Domains\Address\Events\AddressDeletedActionEvent;
+use RefactorCircus\Callsheet\Domains\Address\Events\AddressSuggestionAppliedActionEvent;
+use RefactorCircus\Callsheet\Domains\Address\Events\AddressUpdatedActionEvent;
+use RefactorCircus\Callsheet\Domains\Address\Events\AddressVerifiedActionEvent;
 use RefactorCircus\Callsheet\Domains\Address\Models\AddressModel;
 use RefactorCircus\Callsheet\Domains\Address\Policies\AddressPolicy;
+use RefactorCircus\Callsheet\Domains\Book\Events\ContactsMergedActionEvent;
+use RefactorCircus\Callsheet\Domains\Book\Events\DefaultAddressClearedActionEvent;
+use RefactorCircus\Callsheet\Domains\Book\Events\DefaultAddressSetActionEvent;
 use RefactorCircus\Callsheet\Domains\Book\Models\DefaultAddressModel;
 use RefactorCircus\Callsheet\Domains\Book\Policies\DefaultAddressPolicy;
+use RefactorCircus\Callsheet\Domains\Contact\Events\ContactCopiedActionEvent;
+use RefactorCircus\Callsheet\Domains\Contact\Events\ContactCreatedActionEvent;
+use RefactorCircus\Callsheet\Domains\Contact\Events\ContactDeletedActionEvent;
+use RefactorCircus\Callsheet\Domains\Contact\Events\ContactUpdatedActionEvent;
 use RefactorCircus\Callsheet\Domains\Contact\Models\ContactModel;
 use RefactorCircus\Callsheet\Domains\Contact\Policies\ContactPolicy;
+use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointAddedActionEvent;
+use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointRemovedActionEvent;
+use RefactorCircus\Callsheet\Domains\ContactPoint\Events\ContactPointUpdatedActionEvent;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Models\ContactPointModel;
 use RefactorCircus\Callsheet\Domains\ContactPoint\Policies\ContactPointPolicy;
+use RefactorCircus\Callsheet\Domains\Interchange\Events\ContactsExportedActionEvent;
+use RefactorCircus\Callsheet\Domains\Interchange\Events\VCardImportedActionEvent;
 
 return [
 
@@ -430,11 +447,57 @@ return [
     |          with a lawful basis, since the audit log is append-only and
     |          cannot be erased.
     |
+    | With Laravel Pennant, `audit.enabled` is only the starting value of the
+    | `callsheet.keen` flag, which then decides, for everyone.
+    |
     */
 
     'audit' => [
         'enabled' => filter_var(env('CALLSHEET_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
         'pii' => 'redact',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Spotlight
+    |--------------------------------------------------------------------------
+    |
+    | refactor-circus/spotlight, the suite's analytics, tracks these events
+    | for signed-in users when it is installed. Without it, nothing reads
+    | this section.
+    |
+    | enabled: On by default (CALLSHEET_SPOTLIGHT_ENABLED). With Laravel Pennant
+    |          this is only the starting value of `callsheet.spotlight`.
+    | events:  The events to track, by class, and the name of each in your
+    |          analytics. Each stores the keys of its models and its enums,
+    |          numbers and booleans, never text. Remove a line to stop
+    |          tracking it, or add any other event of Callsheet's, such as a
+    |          failed one (`...FailedActionEvent`). `spotlight.events` in
+    |          Spotlight's own config wins over this list.
+    |
+    */
+
+    'spotlight' => [
+        'enabled' => filter_var(env('CALLSHEET_SPOTLIGHT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'events' => [
+            ContactCreatedActionEvent::class => 'Contact Created',
+            ContactUpdatedActionEvent::class => 'Contact Updated',
+            ContactDeletedActionEvent::class => 'Contact Deleted',
+            ContactCopiedActionEvent::class => 'Contact Copied',
+            ContactsMergedActionEvent::class => 'Contacts Merged',
+            ContactPointAddedActionEvent::class => 'Contact Point Added',
+            ContactPointUpdatedActionEvent::class => 'Contact Point Updated',
+            ContactPointRemovedActionEvent::class => 'Contact Point Removed',
+            AddressCreatedActionEvent::class => 'Address Created',
+            AddressUpdatedActionEvent::class => 'Address Updated',
+            AddressDeletedActionEvent::class => 'Address Deleted',
+            AddressVerifiedActionEvent::class => 'Address Verified',
+            AddressSuggestionAppliedActionEvent::class => 'Address Suggestion Applied',
+            DefaultAddressSetActionEvent::class => 'Default Address Set',
+            DefaultAddressClearedActionEvent::class => 'Default Address Cleared',
+            VCardImportedActionEvent::class => 'vCard Imported',
+            ContactsExportedActionEvent::class => 'Contacts Exported',
+        ],
     ],
 
     /*
