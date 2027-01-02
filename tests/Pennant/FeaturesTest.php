@@ -9,7 +9,7 @@ use RefactorCircus\Callsheet\Domains\Interchange\Data\ExportedContactsData;
 use RefactorCircus\Callsheet\Domains\Interchange\Exceptions\VCardDisabledException;
 
 it('defines a flag for each of its features', function (): void {
-    expect(Feature::defined())->toContain('callsheet.api', 'callsheet.mcp', 'callsheet.vcard');
+    expect(Feature::defined())->toContain('callsheet.api', 'callsheet.mcp', 'callsheet.history.api', 'callsheet.history.mcp', 'callsheet.cortex', 'callsheet.vcard');
 });
 
 it('refuses vCard work while the flag is off, for the one user who has it off', function (): void {

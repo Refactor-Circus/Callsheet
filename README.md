@@ -284,6 +284,9 @@ Each of these can be turned on and off. With [Laravel Pennant](https://laravel.c
 |---|---|---|---|
 | `callsheet.api` | `routes.enabled` | on | The JSON API |
 | `callsheet.mcp` | `mcp.web.enabled` | on | The web MCP server |
+| `callsheet.history.api` | `keen.history.routes` | on | The route that lists this package's history, served through Keen |
+| `callsheet.history.mcp` | `keen.history.mcp` | on | The history tool on the MCP server |
+| `callsheet.cortex` | `cortex.enabled` | on | Offering the MCP server and its tools to agents, with Cortex installed. One value for everyone |
 | `callsheet.vcard` | `vcard.enabled` | on | vCard import and export |
 
 `Feature::for(null)->activate('callsheet.api')` sets a flag for everyone, and `Feature::for($user)->activate(...)` for one user. Pennant's own `database` store keeps what it has already given each user, so there also call `Feature::activateForEveryone('callsheet.api')`. With Pennant every route is registered and answers 404 while its flag is off. A flag says whether a feature exists; permissions still decide who may use it.
